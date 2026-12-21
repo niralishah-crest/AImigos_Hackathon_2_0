@@ -1,0 +1,47 @@
+# Canonical source products and their aliases (entity resolution seed).
+# Matching is case-insensitive on whole words; the longest matching alias wins.
+# Names that match nothing are stored with needs_review = 1 for a human to resolve.
+
+products:
+  - name: Okta
+    vendor: Okta
+    aliases: [okta, okta sso, okta single sign-on, okta workforce identity, okta identity cloud]
+  - name: CrowdStrike Falcon
+    vendor: CrowdStrike
+    aliases: [crowdstrike, falcon, crowdstrike falcon, crowdstrike falcon endpoint protection, falcon insight]
+  - name: SentinelOne
+    vendor: SentinelOne
+    aliases: [sentinelone, sentinel one, sentinelone singularity]
+  - name: Microsoft Defender for Endpoint
+    vendor: Microsoft
+    aliases: [microsoft defender for endpoint, defender for endpoint, mde, microsoft defender atp, windows defender atp]
+  - name: Palo Alto Networks PAN-OS
+    vendor: Palo Alto Networks
+    aliases: [pan-os, panos, palo alto networks firewall, palo alto ngfw, palo alto networks ngfw, paloalto networks]
+  - name: Cisco Umbrella
+    vendor: Cisco
+    aliases: [cisco umbrella, umbrella, opendns umbrella]
+  - name: Cisco ASA
+    vendor: Cisco
+    aliases: [cisco asa, asa firewall]
+  - name: Zscaler Internet Access
+    vendor: Zscaler
+    aliases: [zscaler, zscaler internet access, zia]
+  - name: Netskope
+    vendor: Netskope
+    aliases: [netskope]
+  - name: AWS CloudTrail
+    vendor: Amazon Web Services
+    aliases: [aws cloudtrail, cloudtrail, amazon cloudtrail]
+  - name: Proofpoint TAP
+    vendor: Proofpoint
+    aliases: [proofpoint tap, proofpoint targeted attack protection]
+  - name: Mimecast
+    vendor: Mimecast
+    aliases: [mimecast]
+  - name: Cisco Duo
+    vendor: Cisco
+    aliases: [duo, duo security, cisco duo]
+  - name: Microsoft Entra ID
+    vendor: Microsoft
+    aliases: [microsoft entra id, entra id, azure active directory, azure ad, aad]

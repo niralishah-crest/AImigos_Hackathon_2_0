@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Pipeline data: cloned sources and the generated database
+data/
+
+# Private notes
+docs/notes/

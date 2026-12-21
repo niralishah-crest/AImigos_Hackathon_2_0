@@ -1,0 +1,21 @@
+{
+  "resources": [
+    {
+      "type": "Microsoft.Web/customApis",
+      "properties": {
+        "displayName": "[parameters('CustomConnectorName')]",
+        "swagger": {
+          "securityDefinitions": {"API Key": {"type": "apiKey", "in": "header", "name": "Authorization"}},
+          "paths": {
+            "/api/v1/users/{userId}/lifecycle/suspend": {
+              "post": {"summary": "Suspend User", "operationId": "SuspendUser"}
+            },
+            "/api/v1/users/{userId}/lifecycle/unsuspend": {
+              "post": {"summary": "Unsuspend User", "operationId": "UnsuspendUser"}
+            }
+          }
+        }
+      }
+    }
+  ]
+}

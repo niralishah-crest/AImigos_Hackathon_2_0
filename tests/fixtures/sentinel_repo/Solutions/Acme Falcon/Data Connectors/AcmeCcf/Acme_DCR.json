@@ -1,0 +1,11 @@
+{
+  "properties": {
+    "dataFlows": [
+      {
+        "streams": ["Custom-AcmeAlerts_CL"],
+        "outputStream": "Custom-AcmeAlerts_CL",
+        "transformKql": "source | extend TimeGenerated = now() | project TimeGenerated, OriginalUserId = tostring(actor.id), Severity = iff(sev > 3, 'High', 'Low'), HostName = device['hostname']"
+      }
+    ]
+  }
+}

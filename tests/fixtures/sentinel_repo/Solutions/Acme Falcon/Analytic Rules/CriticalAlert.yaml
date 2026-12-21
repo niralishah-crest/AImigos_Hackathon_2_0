@@ -1,0 +1,7 @@
+id: 00000000-0000-0000-0000-000000000001
+name: Critical Acme alert
+description: |
+  Raises an incident for critical Acme alerts.
+severity: High
+query: |
+  AcmeAlerts_CL | where Severity == "High"

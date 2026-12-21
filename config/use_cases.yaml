@@ -1,0 +1,73 @@
+# Controlled use-case taxonomy. Every extracted use case is mapped to one id here so
+# "isolate host", "contain host" and "quarantine endpoint" compare equal across platforms.
+#
+# Rules are evaluated top to bottom; the first rule whose content_kinds include the item's kind
+# and whose pattern (case-insensitive regex) matches the item's text wins.
+# `fallback` gives the id used when no rule matches, per content kind.
+
+taxonomy:
+  # SIEM: ingestion
+  - {id: ingest_alerts, label: Ingest alerts and detections, category: SIEM}
+  - {id: ingest_audit_logs, label: Ingest audit and activity logs, category: SIEM}
+  - {id: ingest_auth_logs, label: Ingest authentication and sign-in logs, category: SIEM}
+  - {id: ingest_threat_intel, label: Ingest threat intelligence indicators, category: SIEM}
+  - {id: ingest_vulnerabilities, label: Ingest vulnerability findings, category: SIEM}
+  - {id: ingest_asset_inventory, label: Ingest asset and device inventory, category: SIEM}
+  - {id: ingest_endpoint_telemetry, label: Ingest endpoint telemetry events, category: SIEM}
+  - {id: ingest_network_logs, label: Ingest network and firewall logs, category: SIEM}
+  - {id: ingest_events, label: Ingest events (generic), category: SIEM}
+  # SIEM: content
+  - {id: detection_rule, label: Detection / analytic rule, category: SIEM}
+  - {id: hunting_query, label: Threat hunting query, category: SIEM}
+  - {id: dashboard, label: Dashboard / workbook, category: SIEM}
+  - {id: normalization_parser, label: Normalisation parser, category: SIEM}
+  # SOAR: actions
+  - {id: isolate_host, label: Isolate / contain host, category: SOAR}
+  - {id: block_ip, label: Block IP address, category: SOAR}
+  - {id: block_url, label: Block URL or domain, category: SOAR}
+  - {id: block_hash, label: Block file hash, category: SOAR}
+  - {id: disable_user, label: Disable / suspend user, category: SOAR}
+  - {id: reset_credentials, label: Reset password or credentials, category: SOAR}
+  - {id: revoke_sessions, label: Revoke user sessions, category: SOAR}
+  - {id: enrich_user, label: Enrich incident with user details, category: SOAR}
+  - {id: enrich_host, label: Enrich incident with host details, category: SOAR}
+  - {id: enrich_indicator, label: Enrich indicator reputation, category: SOAR}
+  - {id: notify_user, label: Notify or prompt user, category: SOAR}
+  - {id: manage_ticket, label: Create or update ticket, category: SOAR}
+  - {id: soar_action, label: Response action (generic), category: SOAR}
+  # Observability
+  - {id: collect_metrics, label: Collect metrics, category: Observability}
+  - {id: collect_traces, label: Collect traces / APM, category: Observability}
+
+rules:
+  - {id: isolate_host, content_kinds: [playbook, connector_action], pattern: '\b(isolat\w*|contain\w*|quarantin\w*|network[- ]contain\w*)\b'}
+  - {id: block_ip, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\bip\b|\bip\b.*\bblock'}
+  - {id: block_url, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\b(url|domain)s?\b'}
+  - {id: block_hash, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\b(hash|file)\w*\b'}
+  - {id: disable_user, content_kinds: [playbook, connector_action], pattern: '\b(disable|suspend|deactivate|block)\w*\b.*\b(user|account)s?\b'}
+  - {id: reset_credentials, content_kinds: [playbook, connector_action], pattern: '\b(reset|expire)\w*\b.*\b(password|credential|mfa|factor)\w*\b'}
+  - {id: revoke_sessions, content_kinds: [playbook, connector_action], pattern: '\b(revoke|clear|terminate)\w*\b.*\bsessions?\b'}
+  - {id: notify_user, content_kinds: [playbook, connector_action], pattern: '\b(prompt|notify|teams|email|response from)\w*\b'}
+  - {id: manage_ticket, content_kinds: [playbook, connector_action], pattern: '\b(ticket|servicenow|jira|incident sync)\w*\b'}
+  - {id: enrich_host, content_kinds: [playbook, connector_action], pattern: '\b(enrich|get|lookup)\w*\b.*\b(device|host|endpoint|machine)s?\b'}
+  - {id: enrich_user, content_kinds: [playbook, connector_action], pattern: '\b(enrich|get|lookup)\w*\b.*\b(user|account|identity)\w*\b'}
+  - {id: enrich_indicator, content_kinds: [playbook, connector_action], pattern: '\b(enrich|reputation|lookup)\w*\b.*\b(ip|url|domain|hash|file|indicator|ioc)s?\b'}
+
+  - {id: ingest_threat_intel, content_kinds: [data_connector], pattern: '\b(indicator|ioc|threat ?intel\w*|adversary)\w*\b'}
+  - {id: ingest_endpoint_telemetry, content_kinds: [data_connector], pattern: '\b(fdr|data replicator|edr telemetry)\b'}
+  - {id: ingest_vulnerabilities, content_kinds: [data_connector], pattern: '\bvulnerabilit\w*\b'}
+  - {id: ingest_alerts, content_kinds: [data_connector], pattern: '\b(alert|detection|threat|incident|case)s?\b'}
+  - {id: ingest_auth_logs, content_kinds: [data_connector], pattern: '\b(auth\w*|sign-?in|login|logon)\b'}
+  - {id: ingest_audit_logs, content_kinds: [data_connector], pattern: '\b(audit|activit\w*|system log|admin)\b'}
+  - {id: ingest_asset_inventory, content_kinds: [data_connector], pattern: '\b(host|agent|device|asset|group)s?\b'}
+  - {id: ingest_endpoint_telemetry, content_kinds: [data_connector], pattern: '\b(process|registry|file event|edr|replicator)\w*\b'}
+  - {id: ingest_network_logs, content_kinds: [data_connector], pattern: '\b(firewall|network|dns|traffic|syslog|cef)\b'}
+
+fallback:
+  data_connector: ingest_events
+  analytic_rule: detection_rule
+  hunting_query: hunting_query
+  workbook: dashboard
+  parser: normalization_parser
+  playbook: soar_action
+  connector_action: soar_action

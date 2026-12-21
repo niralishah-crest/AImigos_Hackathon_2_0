@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "title": "Isolate endpoint - Acme",
+    "description": "Contains the host in Acme Falcon.",
+    "prerequisites": ["1. An Acme Falcon Insight licence is required."]
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "properties": {
+        "definition": {
+          "actions": {
+            "HTTP_-_Contain": {
+              "type": "Http",
+              "inputs": {
+                "method": "POST",
+                "uri": "@{variables('baseUrl')}/devices/entities/devices-actions/v2?action_name=contain"
+              }
+            },
+            "HTTP_-_Lookup": {
+              "type": "Http",
+              "inputs": {
+                "method": "GET",
+                "uri": "https://api.acme.example/devices/entities/devices/v1",
+                "retryPolicy": {"type": "none"}
+              }
+            },
+            "Add_comment_to_incident": {
+              "type": "ApiConnection",
+              "inputs": {
+                "host": {"connection": {"name": "@parameters('$connections')['azuresentinel']['connectionId']"}},
+                "method": "post",
+                "path": "/Incidents/Comment"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

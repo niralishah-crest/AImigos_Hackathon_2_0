@@ -1,0 +1,7 @@
+{
+  "publisherId": "test",
+  "firstPublishDate": "2022-06-01",
+  "providers": ["CrowdStrike"],
+  "support": {"tier": "Partner"},
+  "version": "2.0.0"
+}

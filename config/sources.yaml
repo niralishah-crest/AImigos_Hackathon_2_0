@@ -1,0 +1,26 @@
+# Data sources. Adding a platform or more integrations = editing this file and re-running `atlas ingest`.
+# Only units whose content hash changed since the last run are re-processed.
+
+sources:
+  - name: sentinel
+    platform: Microsoft Sentinel
+    platform_category: SIEM
+    type: git
+    repo: https://github.com/Azure/Azure-Sentinel.git
+    branch: master
+    units_root: Solutions
+    parser: sentinel_solution
+    # Folder-name globs under units_root. Empty list = every solution.
+    include:
+      - "Okta Single Sign-On"
+      - "CrowdStrike Falcon Endpoint Protection"
+      - "SentinelOne"
+    # Never fetched or hashed (package archives and images are large and carry no facts).
+    exclude_globs:
+      - "Package/**"
+      - "Evidence/**"
+      - "**/*.zip"
+      - "**/*.png"
+      - "**/*.svg"
+      - "**/*.jpg"
+      - "**/*.gif"

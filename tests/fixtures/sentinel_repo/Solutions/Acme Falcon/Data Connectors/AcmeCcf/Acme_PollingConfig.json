@@ -1,0 +1,31 @@
+[
+  {
+    "kind": "RestApiPoller",
+    "properties": {
+      "dataType": "AcmeAlerts",
+      "dcrConfig": {"streamName": "Custom-AcmeAlerts_CL"},
+      "auth": {"type": "OAuth2"},
+      "paging": {"pagingType": "Offset"},
+      "request": {
+        "apiEndpoint": "[[concat(parameters('apiUrl'),'/alerts/queries/alerts/v2')]",
+        "httpMethod": "GET",
+        "rateLimitQPS": 10,
+        "retryCount": 5
+      }
+    }
+  },
+  {
+    "kind": "RestApiPoller",
+    "properties": {
+      "dataType": "AcmeHosts",
+      "dcrConfig": {"streamName": "Custom-AcmeHosts_CL"},
+      "auth": {"type": "OAuth2"},
+      "paging": {"pagingType": "NextPageToken"},
+      "request": {
+        "apiEndpoint": "https://{{domain}}/devices/combined/devices/v1?limit=100",
+        "httpMethod": "GET",
+        "retryCount": 0
+      }
+    }
+  }
+]

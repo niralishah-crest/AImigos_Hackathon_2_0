@@ -1,0 +1,119 @@
+"""Orchestrates stages 1-7 for each configured source, processing only new or changed units."""
+
+import hashlib
+import json
+import logging
+import sqlite3
+from collections import Counter
+from dataclasses import dataclass, field
+
+from atlas.config import AtlasConfig, SourceConfig
+from atlas.llm.gap_fill import GapFiller, NoopGapFiller
+from atlas.normalize.products import ProductResolver
+from atlas.normalize.use_cases import UseCaseClassifier
+from atlas.parsers import get_parser
+from atlas.parsers.base import ParseError, UnitContext
+from atlas.pipeline.acquire import acquire
+from atlas.pipeline.discover import discover_units
+from atlas.store import repository
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class RunReport:
+    run_id: int
+    counters: Counter = field(default_factory=Counter)
+    failures: list[str] = field(default_factory=list)
+
+
+class IngestPipeline:
+    def __init__(
+        self, config: AtlasConfig, connection: sqlite3.Connection, gap_filler: GapFiller | None = None
+    ):
+        self.config = config
+        self.connection = connection
+        self.gap_filler = gap_filler or NoopGapFiller()
+        self.products = ProductResolver(config.products)
+        self.classifier = UseCaseClassifier(config.use_cases)
+        normalisation_config = json.dumps(
+            [config.use_cases.model_dump(), [product.model_dump() for product in config.products]],
+            sort_keys=True,
+        )
+        self.normalisation_fingerprint = hashlib.sha256(normalisation_config.encode()).hexdigest()[:16]
+
+    def run(self, source_names: list[str] | None = None, force: bool = False) -> RunReport:
+        sources = [self.config.source(name) for name in source_names] if source_names else self.config.sources
+        repository.init_schema(self.connection)
+        repository.sync_reference_data(self.connection, self.config.use_cases.taxonomy, self.config.products)
+
+        report = RunReport(
+            repository.start_run(self.connection, "ingest", [source.name for source in sources])
+        )
+        status = "ok"
+        try:
+            for source in sources:
+                self._run_source(source, force, report)
+        except Exception:
+            status = "error"
+            raise
+        finally:
+            if report.failures and status == "ok":
+                status = "partial"
+            repository.finish_run(self.connection, report.run_id, status, dict(report.counters))
+        return report
+
+    def _run_source(self, source: SourceConfig, force: bool, report: RunReport) -> None:
+        parser = get_parser(source.parser)
+        acquired = acquire(source, self.config.data_dir / "raw")
+        source_id = repository.upsert_source(self.connection, source, acquired.commit_sha)
+        linker = repository.EvidenceLinker(source.web_url, acquired.commit_sha)
+        stored_hashes = repository.stored_unit_hashes(self.connection, source_id)
+
+        fingerprint = f"{parser.name}@{parser.version}|{self.normalisation_fingerprint}"
+        units = discover_units(source, acquired.root, fingerprint)
+        logger.info("[%s] %d units discovered", source.name, len(units))
+        for unit in units:
+            report.counters["units_seen"] += 1
+            if not force and stored_hashes.get(unit.path) == unit.content_hash:
+                report.counters["units_skipped"] += 1
+                continue
+            try:
+                parsed = parser.parse(UnitContext(repo_root=acquired.root, unit_dir=unit.directory))
+            except (ParseError, OSError, ValueError) as error:
+                logger.warning("[%s] %s", source.name, error)
+                report.counters["units_failed"] += 1
+                report.failures.append(f"{unit.path}: {error}")
+                continue
+
+            for gap in parsed.gaps:
+                parsed = self.gap_filler.fill(parsed, gap, acquired.root)
+
+            taxonomy_ids = [
+                use_case.taxonomy_id
+                or self.classifier.classify(
+                    use_case.content_kind, use_case.classification_text, use_case.description
+                )
+                for use_case in parsed.use_cases
+            ]
+            repository.replace_integration(
+                self.connection,
+                source_id=source_id,
+                unit_path=unit.path,
+                content_hash=unit.content_hash,
+                parsed=parsed,
+                product=self.products.resolve_first(parsed.raw_product_names, parsed.vendor_hint),
+                taxonomy_ids=taxonomy_ids,
+                categories=[self.classifier.category(taxonomy_id) for taxonomy_id in taxonomy_ids],
+                linker=linker,
+            )
+            report.counters["units_changed"] += 1
+            report.counters["gaps"] += len(parsed.gaps)
+            logger.info(
+                "[%s] indexed %s (%d use cases, %d endpoints, %d mappings)",
+                source.name,
+                parsed.name,
+                len(parsed.use_cases),
+                len(parsed.endpoints),
+                len(parsed.field_mappings),
+            )

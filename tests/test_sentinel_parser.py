@@ -1,0 +1,93 @@
+from pathlib import Path
+
+from atlas.models import ParsedIntegration
+from atlas.parsers.base import UnitContext
+from atlas.parsers.sentinel import SentinelSolutionParser
+
+
+def _parse(repo: Path) -> ParsedIntegration:
+    unit = repo / "Solutions" / "Acme Falcon"
+    return SentinelSolutionParser().parse(UnitContext(repo_root=repo, unit_dir=unit))
+
+
+def test_solution_metadata(sentinel_repo: Path) -> None:
+    parsed = _parse(sentinel_repo)
+    assert parsed.name == "Acme Falcon"
+    assert parsed.version == "2.0.0"
+    assert parsed.first_release_date == "2022-06-01"
+    assert parsed.raw_product_names == ["Acme Falcon", "CrowdStrike"]
+
+
+def test_use_cases_exclude_xdr_duplicates(sentinel_repo: Path) -> None:
+    kinds = sorted(use_case.content_kind for use_case in _parse(sentinel_repo).use_cases)
+    assert kinds == [
+        "analytic_rule",
+        "connector_action",
+        "connector_action",
+        "data_connector",
+        "data_connector",
+        "playbook",
+    ]
+
+
+def test_poller_endpoints_carry_auth_paging_and_retry(sentinel_repo: Path) -> None:
+    parsed = _parse(sentinel_repo)
+    by_path = {endpoint.path_normalized: endpoint for endpoint in parsed.endpoints}
+
+    alerts = by_path["/alerts/queries/alerts/v2"]
+    assert (alerts.method, alerts.auth_type, alerts.pagination) == ("GET", "OAuth2", "Offset")
+    assert (alerts.has_retry, alerts.retry_count) == (True, 5)
+    assert alerts.rate_limit_handling == "rateLimitQPS=10"
+
+    hosts = by_path["/devices/combined/devices/v1"]
+    assert hosts.has_retry is False
+
+
+def test_playbook_endpoints_skip_microsoft_connections(sentinel_repo: Path) -> None:
+    parsed = _parse(sentinel_repo)
+    paths = {endpoint.path_normalized for endpoint in parsed.endpoints}
+    assert "/devices/entities/devices-actions/v2" in paths
+    assert "/incidents/comment" not in paths
+
+    lookup = next(e for e in parsed.endpoints if e.path_normalized == "/devices/entities/devices/v1")
+    assert (lookup.host, lookup.has_retry) == ("api.acme.example", False)
+
+
+def test_custom_connector_operations_become_actions(sentinel_repo: Path) -> None:
+    actions = [u for u in _parse(sentinel_repo).use_cases if u.content_kind == "connector_action"]
+    assert [action.native_name for action in actions] == [
+        "AcmeConnector: Suspend User",
+        "AcmeConnector: Unsuspend User",
+    ]
+
+
+def test_field_mappings_from_dcr(sentinel_repo: Path) -> None:
+    mappings = {(m.src_field, m.dst_field) for m in _parse(sentinel_repo).field_mappings}
+    assert ("actor.id", "OriginalUserId") in mappings
+    assert ("device.hostname", "HostName") in mappings
+    assert not any(dst == "Severity" for _, dst in mappings)
+
+
+def test_chronology_and_licences(sentinel_repo: Path) -> None:
+    parsed = _parse(sentinel_repo)
+    by_name = {use_case.native_name: use_case for use_case in parsed.use_cases}
+
+    playbook = by_name["Isolate endpoint - Acme"]
+    assert (playbook.version_added, playbook.date_added, playbook.date_source) == (
+        "2.0.0",
+        "2024-03-15",
+        "release_notes",
+    )
+    alerts = by_name["AcmeAlerts"]
+    assert (alerts.version_added, alerts.date_source) == ("1.0.0", "release_notes")
+
+    tiers = {licence.requirement.split(": ", 1)[1][:20]: licence.tier for licence in parsed.licences}
+    assert tiers["Acme API Client"] == "licensed"
+
+
+def test_every_fact_has_evidence_with_lines(sentinel_repo: Path) -> None:
+    parsed = _parse(sentinel_repo)
+    facts = [*parsed.use_cases, *parsed.endpoints, *parsed.field_mappings, *parsed.licences, *parsed.releases]
+    assert all(fact.evidence for fact in facts)
+    endpoint_evidence = [item for endpoint in parsed.endpoints for item in endpoint.evidence]
+    assert all(item.line_start for item in endpoint_evidence)

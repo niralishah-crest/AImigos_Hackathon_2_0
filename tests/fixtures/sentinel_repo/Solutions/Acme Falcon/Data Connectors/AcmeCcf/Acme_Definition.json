@@ -1,0 +1,16 @@
+{
+  "kind": "Customizable",
+  "properties": {
+    "connectorUiConfig": {
+      "title": "Acme Falcon (via Codeless Connector Framework)",
+      "descriptionMarkdown": "Ingests Acme alerts and hosts.",
+      "dataTypes": [{"name": "{{graphQueriesTableName}}"}],
+      "permissions": {
+        "customs": [
+          {"name": "Acme API Client", "description": "Requires an Acme Insight licence and the alerts:read scope."}
+        ]
+      },
+      "instructionSteps": []
+    }
+  }
+}

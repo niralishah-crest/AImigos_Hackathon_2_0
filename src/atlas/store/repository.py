@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 from atlas.config import ProductConfig, SourceConfig, TaxonomyEntry
 from atlas.models import Evidence, ParsedEndpoint, ParsedIntegration, ParsedUseCase
+from atlas.normalize.endpoints import normalise_auth_type
 from atlas.normalize.products import ProductMatch, normalise_name
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
@@ -23,8 +24,26 @@ def connect(db_path: Path) -> sqlite3.Connection:
     return connection
 
 
+# Columns added after a table was first released. CREATE TABLE IF NOT EXISTS does not change an
+# existing table, so they are added here.
+_ADDED_COLUMNS = {
+    "llm_calls": {
+        "cache_read_tokens": "INTEGER NOT NULL DEFAULT 0",
+        "cached": "INTEGER NOT NULL DEFAULT 0",
+        "prompt_excerpt": "TEXT",
+        "response_excerpt": "TEXT",
+    },
+}
+
+
 def init_schema(connection: sqlite3.Connection) -> None:
     connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    for table, columns in _ADDED_COLUMNS.items():
+        existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+        for name, definition in columns.items():
+            if name not in existing:
+                connection.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+    connection.commit()
 
 
 def sync_reference_data(
@@ -276,7 +295,7 @@ class _FactWriter:
                 endpoint.host,
                 endpoint.path_raw,
                 endpoint.path_normalized,
-                endpoint.auth_type,
+                normalise_auth_type(endpoint.auth_type),
                 endpoint.pagination,
                 endpoint.rate_limit_handling,
                 _bool(endpoint.has_retry),
@@ -330,7 +349,16 @@ def start_run(connection: sqlite3.Connection, kind: str, sources: list[str]) -> 
 
 
 def finish_run(connection: sqlite3.Connection, run_id: int, status: str, counters: dict[str, int]) -> None:
-    allowed = {"units_seen", "units_changed", "units_skipped", "units_failed", "gaps"}
+    allowed = {
+        "units_seen",
+        "units_changed",
+        "units_skipped",
+        "units_failed",
+        "gaps",
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+    }
     assignments = ", ".join(f"{key} = :{key}" for key in counters if key in allowed)
     with connection:
         connection.execute(

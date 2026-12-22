@@ -9,3 +9,6 @@ data/
 
 # Private notes
 docs/notes/
+
+# Secrets
+.env

@@ -44,3 +44,25 @@ def split_endpoint(raw: str) -> tuple[str | None, str]:
     segments = [segment for segment in path.split("/") if segment]
     normalised = ["{id}" if _ID_SEGMENT.match(segment) else segment.lower() for segment in segments]
     return host, "/" + "/".join(normalised)
+
+
+_AUTH_TYPES = {
+    "apikey": "APIKey",
+    "oauth": "OAuth2",
+    "oauth2": "OAuth2",
+    "basic": "Basic",
+    "bearer": "Bearer",
+    "bearertoken": "Bearer",
+    "managedserviceidentity": "ManagedServiceIdentity",
+}
+
+
+def normalise_auth_type(value: str | None) -> str | None:
+    """Canonical auth type names, so 'apiKey' and 'APIKey' count as one ('JwtToken' etc. pass through)."""
+    if not value:
+        return None
+    key = re.sub(r"[^a-z0-9]", "", value.lower()).removesuffix("token") or value.lower()
+    if key in _AUTH_TYPES:
+        return _AUTH_TYPES[key]
+    full = re.sub(r"[^a-z0-9]", "", value.lower())
+    return _AUTH_TYPES.get(full, value.strip())

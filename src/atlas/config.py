@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Literal
 
@@ -50,11 +51,123 @@ class UseCaseConfig(BaseModel):
     fallback: dict[str, str]
 
 
+class ModelPrice(BaseModel):
+    input: float
+    output: float
+
+
+class LLMModels(BaseModel):
+    agent: str = "claude-sonnet-5-5"
+    extraction: str = "claude-haiku-5-5"
+
+
+class AgentSettings(BaseModel):
+    effort: str = "medium"
+    max_tool_calls: int = 8
+    max_tokens: int = 16000
+    fallbacks: str | None = "default"
+
+
+class ExtractionSettings(BaseModel):
+    effort: str = "low"
+    max_tokens: int = 8000
+    max_input_chars: int = 24000
+    run_token_budget: int = 400000
+
+
+Provider = Literal["anthropic", "claude_code"]
+PROVIDER_ENV = "ATLAS_LLM_PROVIDER"
+
+
+class ClaudeCodeSettings(BaseModel):
+    """Settings for provider `claude_code`: calls go through the local `claude` CLI and its login."""
+
+    command: str = "claude"
+    timeout_seconds: int = 600
+
+
+class LLMConfig(BaseModel):
+    # anthropic: the Anthropic SDK (`ant auth login` or ANTHROPIC_API_KEY).
+    # claude_code: `claude -p` with your Claude Code login. ATLAS_LLM_PROVIDER overrides this.
+    provider: Provider = "anthropic"
+    claude_code: ClaudeCodeSettings = Field(default_factory=ClaudeCodeSettings)
+    models: LLMModels = Field(default_factory=LLMModels)
+    agent: AgentSettings = Field(default_factory=AgentSettings)
+    extraction: ExtractionSettings = Field(default_factory=ExtractionSettings)
+    prices: dict[str, ModelPrice] = Field(default_factory=dict)
+
+    def active_provider(self) -> Provider:
+        value = os.environ.get(PROVIDER_ENV, "").strip().lower().replace("-", "_")
+        if value in ("anthropic", "claude_code"):
+            return value  # type: ignore[return-value]
+        if value:
+            raise ValueError(f"{PROVIDER_ENV} must be 'anthropic' or 'claude_code', not {value!r}")
+        return self.provider
+
+    def cost(
+        self, model: str, tokens_in: int, tokens_out: int, cache_write: int = 0, cache_read: int = 0
+    ) -> float:
+        price = self.prices.get(model)
+        if not price:
+            return 0.0
+        billed_in = tokens_in + cache_write * 1.25 + cache_read * 0.1
+        return (billed_in * price.input + tokens_out * price.output) / 1_000_000
+
+
+class FoundationRule(BaseModel):
+    match: str
+    value: float
+
+
+class PriorityConfig(BaseModel):
+    target_platform: str | None = None
+    momentum_window_months: int = 24
+    weights: dict[str, float] = Field(
+        default_factory=lambda: {
+            "prevalence": 0.35,
+            "momentum": 0.15,
+            "licence_accessibility": 0.20,
+            "foundation": 0.15,
+            "gap": 0.15,
+        }
+    )
+    bands: dict[str, float] = Field(default_factory=lambda: {"p1": 0.60, "p2": 0.35})
+    licence_scores: dict[str, float] = Field(
+        default_factory=lambda: {"none_noted": 1.0, "trial": 1.0, "nfr": 1.0, "unknown": 0.5, "licensed": 0.0}
+    )
+    foundation: list[FoundationRule] = Field(default_factory=lambda: [FoundationRule(match="", value=0.5)])
+    exclude_taxonomy: list[str] = Field(default_factory=list)
+
+    def foundation_value(self, taxonomy_id: str) -> float:
+        for rule in self.foundation:
+            if taxonomy_id.startswith(rule.match):
+                return rule.value
+        return 0.5
+
+    def band(self, score: float) -> str:
+        if score >= self.bands["p1"]:
+            return "P1"
+        return "P2" if score >= self.bands["p2"] else "P3"
+
+
+class VendorDocSource(BaseModel):
+    product: str
+    urls: list[str]
+
+
+class VendorDocsConfig(BaseModel):
+    tier_buckets: dict[str, list[str]] = Field(default_factory=dict)
+    vendor_docs: list[VendorDocSource] = Field(default_factory=list)
+
+
 class AtlasConfig(BaseModel):
     sources: list[SourceConfig]
     products: list[ProductConfig]
     use_cases: UseCaseConfig
     data_dir: Path
+    llm: LLMConfig = Field(default_factory=LLMConfig)
+    priority: PriorityConfig = Field(default_factory=PriorityConfig)
+    vendor_docs: VendorDocsConfig = Field(default_factory=VendorDocsConfig)
 
     def source(self, name: str) -> SourceConfig:
         for source in self.sources:
@@ -63,7 +176,9 @@ class AtlasConfig(BaseModel):
         raise KeyError(f"Unknown source: {name}")
 
 
-def _read_yaml(path: Path) -> dict:
+def _read_yaml(path: Path, optional: bool = False) -> dict:
+    if optional and not path.exists():
+        return {}
     with path.open(encoding="utf-8") as handle:
         return yaml.safe_load(handle) or {}
 
@@ -74,4 +189,7 @@ def load_config(config_dir: Path, data_dir: Path) -> AtlasConfig:
         products=_read_yaml(config_dir / "products.yaml").get("products", []),
         use_cases=_read_yaml(config_dir / "use_cases.yaml"),
         data_dir=data_dir,
+        llm=_read_yaml(config_dir / "llm.yaml", optional=True),
+        priority=_read_yaml(config_dir / "priority.yaml", optional=True),
+        vendor_docs=_read_yaml(config_dir / "vendor_docs.yaml", optional=True),
     )

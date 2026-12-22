@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IntegrationAtlas</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e2dd;
+    --accent: #2f5d8a; --accent-soft: #e8eef5; --warn: #9a5b00; --error: #a3261b; --mono: ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); display: flex; gap: 24px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .tag { color: var(--muted); font-size: 13px; }
+  #coverage { display: flex; gap: 18px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  #coverage b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  nav { margin-left: auto; display: flex; gap: 4px; }
+  nav button { border: 1px solid var(--line); background: var(--panel); padding: 4px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+  nav button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 24px 140px; }
+  .msg { margin: 18px 0; }
+  .q { font-weight: 600; }
+  .a { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 8px; white-space: pre-wrap; }
+  .a a.cite { color: var(--accent); text-decoration: none; font-size: 12px; font-family: var(--mono); background: var(--accent-soft); padding: 0 4px; border-radius: 4px; margin: 0 1px; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .meta a { color: var(--accent); cursor: pointer; }
+  .sources { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+  .sources li { margin: 3px 0; }
+  .sources code { font-size: 12px; color: var(--muted); }
+  .trace { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 10px; display: none; }
+  .trace.open { display: block; }
+  .step { border-left: 3px solid var(--line); padding: 4px 10px; margin: 8px 0; font-size: 13px; }
+  .step.tool { border-color: var(--accent); }
+  .step.check { border-color: var(--warn); }
+  .step.err { border-color: var(--error); }
+  .step pre { margin: 4px 0 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; max-height: 220px; overflow: auto; background: var(--bg); padding: 6px; border-radius: 4px; }
+  .error { color: var(--error); }
+  form { position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 14px 24px; }
+  form .row { max-width: 980px; margin: 0 auto; display: flex; gap: 10px; }
+  textarea { flex: 1; resize: none; height: 58px; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; }
+  form button { padding: 0 20px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--panel); }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); text-align: center; margin-top: 60px; }
+  .examples button { display: block; margin: 6px auto; border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>IntegrationAtlas</h1>
+  <span class="tag">Map every connector. Ask anything.</span>
+  <div id="coverage">Loading coverage...</div>
+  <nav>
+    <button id="tab-chat" class="active" type="button">Chat</button>
+    <button id="tab-runs" type="button">Runs</button>
+  </nav>
+</header>
+
+<main>
+  <section id="chat">
+    <div id="thread">
+      <div class="empty" id="empty">
+        <p>Ask about indexed integrations: counts, use cases, APIs, field mappings, chronology, priorities or licensing.</p>
+        <div class="examples">
+          <button type="button">Which SOAR playbooks can isolate a host for CrowdStrike Falcon?</button>
+          <button type="button">Which integrations call an API endpoint without retry logic?</button>
+          <button type="button">Which Okta use cases should we build first?</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="runs" hidden>
+    <table>
+      <thead><tr><th>Run</th><th>Kind</th><th>Started</th><th>Status</th><th>Question / units</th><th class="num">Tokens</th><th class="num">Cost (USD)</th><th></th></tr></thead>
+      <tbody id="runs-body"></tbody>
+    </table>
+  </section>
+</main>
+
+<form id="ask">
+  <div class="row">
+    <textarea id="query" placeholder="Ask a question (Enter to send, Shift+Enter for a new line)" required></textarea>
+    <button id="send" type="submit">Ask</button>
+  </div>
+</form>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+}
+
+function renderAnswer(text, citations) {
+  const byId = Object.fromEntries(citations.map((c) => [c.id, c]));
+  return esc(text).replace(/\[([EDVW]\d+)\]/g, (whole, id) => {
+    const c = byId[id];
+    if (!c) return whole;
+    const href = c.url ? esc(c.url) : "#";
+    return `<a class="cite" href="${href}" target="_blank" rel="noopener" title="${esc(c.quote || c.title)}">${id}</a>`;
+  });
+}
+
+async function loadCoverage() {
+  try {
+    const res = await fetch("/health");
+    if (!res.ok) throw new Error((await res.json()).detail);
+    const h = await res.json();
+    const cats = Object.entries(h.use_cases_by_category).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(" &middot; ");
+    const commits = h.sources.map((s) => `${esc(s.platform)} @ <b>${esc((s.commit_sha || "local").slice(0, 7))}</b>`).join(", ");
+    $("coverage").innerHTML =
+      `<span>Platforms <b>${h.counts.platforms}</b></span><span>Integrations <b>${h.counts.integrations}</b></span>` +
+      `<span>Products <b>${h.counts.products}</b></span><span>Use cases <b>${h.counts.use_cases}</b> (${cats})</span>` +
+      `<span>${commits}</span>`;
+  } catch (err) {
+    $("coverage").innerHTML = `<span class="error">${esc(err.message)}</span>`;
+  }
+}
+
+function renderTrace(t) {
+  const steps = t.steps.map((s) => {
+    const cls = ["step", s.kind, s.is_error ? "err" : ""].join(" ");
+    const rows = s.row_count != null ? ` &middot; ${s.row_count} rows` : "";
+    return `<div class="${cls}"><b>${s.step}. ${esc(s.kind)}: ${esc(s.name)}</b> <span class="meta">${s.latency_ms} ms${rows}</span>` +
+      (s.input ? `<pre>${esc(s.input)}</pre>` : "") + (s.output ? `<pre>${esc(s.output)}</pre>` : "") + `</div>`;
+  }).join("");
+  const calls = t.llm_calls.map((c) => `${esc(c.model)}: ${c.tokens_in} in / ${c.tokens_out} out, ${c.cache_read_tokens} cached, ${c.latency_ms} ms, $${c.cost_usd.toFixed(4)}`).join("<br>");
+  return `<div class="meta">Trace ${esc(t.trace_id)} &middot; ${t.tool_calls} tool calls &middot; $${(t.cost_usd || 0).toFixed(4)}</div>${steps}<div class="step"><b>LLM calls</b><br>${calls}</div>`;
+}
+
+async function ask(question) {
+  $("empty")?.remove();
+  const box = document.createElement("div");
+  box.className = "msg";
+  box.innerHTML = `<div class="q">${esc(question)}</div><div class="a">Thinking...</div>`;
+  $("thread").appendChild(box);
+  box.scrollIntoView({behavior: "smooth"});
+  $("send").disabled = true;
+  try {
+    const res = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query: question})});
+    const body = await res.json();
+    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail));
+    const sources = body.citations.map((c) =>
+      `<li><a href="${esc(c.url || "#")}" target="_blank" rel="noopener">${esc(c.id)}</a> ${esc(c.title)}` +
+      (c.file_path ? ` <code>${esc(c.file_path)}</code>` : "") + `</li>`).join("");
+    const u = body.usage;
+    box.querySelector(".a").innerHTML = renderAnswer(body.answer, body.citations) +
+      (sources ? `<ul class="sources">${sources}</ul>` : "") +
+      `<div class="meta"><span>${u.tool_calls} tool calls</span><span>${u.tokens_in} in / ${u.tokens_out} out tokens</span>` +
+      `<span>$${u.cost_usd.toFixed(4)}</span><span>${(u.latency_ms / 1000).toFixed(1)} s</span>` +
+      `<a data-trace="${esc(body.trace_id)}">Why this answer?</a></div><div class="trace"></div>`;
+  } catch (err) {
+    box.querySelector(".a").innerHTML = `<span class="error">${esc(err.message)}</span>`;
+  } finally {
+    $("send").disabled = false;
+  }
+}
+
+$("thread").addEventListener("click", async (event) => {
+  const link = event.target.closest("a[data-trace]");
+  if (link) {
+    event.preventDefault();
+    const panel = link.closest(".a").querySelector(".trace");
+    if (!panel.innerHTML) {
+      const res = await fetch(`/traces/${encodeURIComponent(link.dataset.trace)}`);
+      panel.innerHTML = res.ok ? renderTrace(await res.json()) : `<span class="error">Trace not found</span>`;
+    }
+    panel.classList.toggle("open");
+    return;
+  }
+  const example = event.target.closest(".examples button");
+  if (example) ask(example.textContent);
+});
+
+$("ask").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const question = $("query").value.trim();
+  if (!question) return;
+  $("query").value = "";
+  ask(question);
+});
+
+$("query").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); $("ask").requestSubmit(); }
+});
+
+async function loadRuns() {
+  const res = await fetch("/runs");
+  const runs = await res.json();
+  $("runs-body").innerHTML = runs.map((r) => {
+    const what = r.kind === "ask" ? esc(r.question) : `${r.units_changed} changed / ${r.units_skipped} skipped / ${r.gaps} gaps`;
+    const trace = r.trace_id ? `<a href="/traces/${esc(r.trace_id)}" target="_blank">trace</a>` : "";
+    return `<tr><td>${r.id}</td><td>${esc(r.kind)}</td><td>${esc(r.started_at)}</td><td>${esc(r.status)}</td><td>${what}</td>` +
+      `<td class="num">${r.tokens_in + r.tokens_out}</td><td class="num">${(r.cost_usd || 0).toFixed(4)}</td><td>${trace}</td></tr>`;
+  }).join("");
+}
+
+function showTab(name) {
+  $("chat").hidden = name !== "chat";
+  $("runs").hidden = name !== "runs";
+  $("ask").hidden = name !== "chat";
+  $("tab-chat").classList.toggle("active", name === "chat");
+  $("tab-runs").classList.toggle("active", name === "runs");
+  if (name === "runs") loadRuns();
+}
+$("tab-chat").addEventListener("click", () => showTab("chat"));
+$("tab-runs").addEventListener("click", () => showTab("runs"));
+
+loadCoverage();
+</script>
+</body>
+</html>

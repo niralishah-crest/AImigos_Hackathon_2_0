@@ -24,8 +24,12 @@ class AcquiredSource:
     commit_sha: str | None
 
 
+# Sentinel paths are deep; without longpaths, Windows checkouts fail past 260 characters.
+_GIT_OPTIONS = ["-c", "core.longpaths=true"]
+
+
 def _git(*args: str, cwd: Path | None = None) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
+    result = subprocess.run(["git", *_GIT_OPTIONS, *args], cwd=cwd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise AcquireError(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout.strip()

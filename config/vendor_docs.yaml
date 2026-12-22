@@ -1,0 +1,15 @@
+# Vendor licensing pages for the licence collector (`atlas collect-licences`).
+# Add the product's public pricing, packaging or API-permission pages. Verify each URL by hand
+# before adding it: the collector only records what a page says, with a verbatim quote.
+#
+# Vendor tier names are mapped onto the three buckets the problem statement asks for.
+
+tier_buckets:
+  trial: [free trial, trial, evaluation, free]
+  nfr: [nfr, not for resale, partner demo]
+  licensed: [licensed, subscription, enterprise, premium, professional, standard, add-on, bundle]
+
+vendor_docs: []
+#  - product: Okta
+#    urls:
+#      - https://www.okta.com/pricing/

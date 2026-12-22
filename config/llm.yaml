@@ -1,0 +1,37 @@
+# LLM settings. Credentials are never stored here.
+#
+# provider:
+#   anthropic    Anthropic SDK. Run `ant auth login`, or put ANTHROPIC_API_KEY in .env (gitignored).
+#   claude_code  The local `claude -p` CLI with your Claude Code login (no API key). Usage counts
+#                against your Claude Code plan; the cost_usd figures are then API-equivalent estimates.
+# ATLAS_LLM_PROVIDER (environment or .env) overrides this for one machine.
+provider: anthropic
+
+claude_code:
+  command: claude                # or the full path to the claude executable
+  timeout_seconds: 600           # per call (one agent question is one call)
+
+models:
+  agent: claude-sonnet-5-5       # Q&A agent (tool loop)
+  extraction: claude-haiku-5-5   # gap-fill and licence extraction (high volume, simple)
+
+agent:
+  effort: medium                 # low | medium | high | xhigh | max
+  max_tool_calls: 8              # per question (design section 7.5)
+  max_tokens: 16000
+  # Server-side refusal fallback (beta). "default" lets the API pick the fallback model.
+  # Set to null to turn it off.
+  fallbacks: default
+
+extraction:
+  effort: low
+  max_tokens: 8000
+  max_input_chars: 24000         # code sent per gap, after keeping only HTTP-calling functions
+  run_token_budget: 400000       # per `fill-gaps` run; remaining gaps stay open for the next run
+
+# USD per million tokens. Cache writes cost 1.25x input, cache reads 0.1x input.
+prices:
+  claude-opus-5-5: {input: 4.00, output: 20.00}
+  claude-sonnet-5-5: {input: 2.00, output: 10.00}
+  claude-sonnet-5: {input: 2.00, output: 10.00}
+  claude-haiku-5-5: {input: 0.10, output: 0.50}

@@ -4,8 +4,9 @@ from pathlib import Path
 import pytest
 
 from atlas.models import ParsedIntegration
+from atlas.normalize.endpoints import split_endpoint
 from atlas.parsers.base import UnitContext
-from atlas.parsers.sentinel import SentinelSolutionParser, _licence_tier
+from atlas.parsers.sentinel import SentinelSolutionParser, _licence_tier, is_microsoft_endpoint
 
 
 def _parse(repo: Path) -> ParsedIntegration:
@@ -113,6 +114,12 @@ def test_playbook_prerequisites_given_as_a_string(sentinel_repo: Path) -> None:
     ("text", "tier"),
     [
         ("Azure Subscription", "unknown"),
+        ("Infoblox-Data-Connector-Trigger-Sync: 5.Subscription ID", "unknown"),
+        ("Subscription permissions", "unknown"),
+        ("deployed under the same subscription and resource group", "unknown"),
+        ("Read and write permissions on your subscription", "unknown"),
+        ("Event Grid topic and subscription (to send notifications)", "unknown"),
+        ("requires a subscription that includes vulnerability collections", "licensed"),
         ("An Azure subscription with Owner role", "unknown"),
         ("A valid Acme subscription is required", "licensed"),
         ("Acme Falcon Insight licence", "licensed"),
@@ -120,3 +127,22 @@ def test_playbook_prerequisites_given_as_a_string(sentinel_repo: Path) -> None:
 )
 def test_licence_tier_ignores_azure_subscription(text: str, tier: str) -> None:
     assert _licence_tier(text) == tier
+
+
+@pytest.mark.parametrize(
+    ("raw", "auth", "expected"),
+    [
+        ("@{concat(parameters('DataCollectionEndpointUri'), '/dataCollectionRules/', 'x', '/streams/y')}", None, True),
+        ("/Incidents/Comment", None, True),
+        ("/entities/host", None, True),
+        ("https://@{variables('Manage')}.azure.com/subscriptions/@{variables('Sub')}/resourceGroups/rg", None, True),
+        ("https://@{parameters('StorageAccountName')}.blob.core.windows.net/@{x}", None, True),
+        ("@{concat('https://', variables('KeyVaultName'), '.vault.azure.net/secrets/token')}", None, True),
+        ("https://api.example.com/v1/items", "ManagedServiceIdentity", True),
+        ("/api/v3/ip_addresses/@{x}", None, False),
+        ("https://api.crowdstrike.com/devices/entities/devices-actions/v2", "Raw", False),
+    ],
+)
+def test_microsoft_endpoints_are_not_vendor_apis(raw: str, auth: str | None, expected: bool) -> None:
+    host, path = split_endpoint(raw)
+    assert is_microsoft_endpoint(raw, host, path, auth) is expected

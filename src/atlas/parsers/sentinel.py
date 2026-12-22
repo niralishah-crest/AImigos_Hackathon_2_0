@@ -46,6 +46,11 @@ MICROSOFT_CONNECTIONS = {
 }
 MICROSOFT_HOSTS = ("microsoft.com", "azure.com", "windows.net", "azure.net", "office.com", "office365.com")
 LOGIC_APPS_DEFAULT_RETRIES = 4
+# Calls a playbook makes to Microsoft itself (Sentinel incidents and entities, Azure Monitor ingestion,
+# ARM, Key Vault, Storage) are plumbing, not the vendor's API. Hosts are often templated, so the raw URI
+# and the path are checked too.
+_MICROSOFT_PATH_PREFIXES = ("/datacollectionrules/", "/incidents", "/entities/", "/subscriptions/", "/secrets/")
+_MICROSOFT_RAW_MARKERS = (".azure.com", ".windows.net", ".azure.net", ".blob.", "management.azure", "graph.microsoft")
 DOC_CHUNK_SIZE = 2000
 
 _TIER_PATTERNS: list[tuple[LicenceTier, re.Pattern[str]]] = [
@@ -57,8 +62,23 @@ _TIER_PATTERNS: list[tuple[LicenceTier, re.Pattern[str]]] = [
     ),
 ]
 # The customer's own Azure subscription is a deployment prerequisite, not a vendor licence.
-_AZURE_SUBSCRIPTION = re.compile(r"\bazure subscriptions?\b", re.IGNORECASE)
+_AZURE_SUBSCRIPTION = re.compile(
+    r"\b(?:azure|same|your|the|this|that)\s+subscriptions?\b|\bsubscriptions?\s+(?:id|ids|permissions?)\b"
+    r"|\bevent grid\b[^.]*?\bsubscriptions?\b",
+    re.IGNORECASE,
+)
 _ASIM_NAME = re.compile(r"^(?:Custom-|Microsoft-)?(?:_?ASim|_?Im|vim)", re.IGNORECASE)
+
+
+def is_microsoft_endpoint(raw: str, host: str | None, path: str, auth_type: str | None) -> bool:
+    if host and host.endswith(MICROSOFT_HOSTS):
+        return True
+    if (auth_type or "").lower() == "managedserviceidentity":
+        return True
+    lowered = raw.lower()
+    if any(marker in lowered for marker in _MICROSOFT_RAW_MARKERS):
+        return True
+    return path.lower().startswith(_MICROSOFT_PATH_PREFIXES)
 
 
 def _walk(node: Any) -> Iterator[dict]:
@@ -94,7 +114,7 @@ def _strip_markdown(text: str) -> str:
 
 class SentinelSolutionParser:
     name = "sentinel_solution"
-    version = "0.2.1"
+    version = "0.2.4"
 
     def parse(self, context: UnitContext) -> ParsedIntegration:
         return _SolutionExtraction(context).run()
@@ -494,7 +514,9 @@ class _SolutionExtraction:
             if action_type == "apiconnection" and self._is_microsoft_connection(inputs):
                 continue
             host, path_normalized = split_endpoint(raw)
-            if (host and host.endswith(MICROSOFT_HOSTS)) or path_normalized in ("/", "/{param}"):
+            authentication = inputs.get("authentication")
+            auth_type = authentication.get("type") if isinstance(authentication, dict) else None
+            if is_microsoft_endpoint(raw, host, path_normalized, auth_type) or path_normalized in ("/", "/{param}"):
                 continue
             retry_policy = inputs.get("retryPolicy")
             if isinstance(retry_policy, dict):
@@ -505,7 +527,6 @@ class _SolutionExtraction:
             else:
                 has_retry, retry_count = True, LOGIC_APPS_DEFAULT_RETRIES
                 backoff, confidence = "exponential (Logic Apps default retry policy)", 0.7
-            authentication = inputs.get("authentication")
             indexes.append(
                 self._add_endpoint(
                     ParsedEndpoint(
@@ -513,7 +534,7 @@ class _SolutionExtraction:
                         host=host,
                         path_raw=raw,
                         path_normalized=path_normalized,
-                        auth_type=authentication.get("type") if isinstance(authentication, dict) else None,
+                        auth_type=auth_type,
                         has_retry=has_retry,
                         retry_count=retry_count,
                         backoff=backoff,

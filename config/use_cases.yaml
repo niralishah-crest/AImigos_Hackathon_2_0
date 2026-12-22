@@ -40,7 +40,7 @@ taxonomy:
   - {id: collect_traces, label: Collect traces / APM, category: Observability}
 
 rules:
-  - {id: isolate_host, content_kinds: [playbook, connector_action], pattern: '\b(isolat\w*|contain\w*|quarantin\w*|network[- ]contain\w*)\b'}
+  - {id: isolate_host, content_kinds: [playbook, connector_action], pattern: '\b(isolat\w*|contain(?:ed|ing|ment)?|quarantin\w*|network[- ]contain\w*)\b'}
   - {id: block_ip, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\bip\b|\bip\b.*\bblock'}
   - {id: block_url, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\b(url|domain)s?\b'}
   - {id: block_hash, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\b(hash|file)\w*\b'}

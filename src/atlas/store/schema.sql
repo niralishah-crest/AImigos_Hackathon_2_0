@@ -218,35 +218,254 @@ CREATE TABLE IF NOT EXISTS extraction_gaps (
     status         TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'filled', 'rejected'))
 );
 
--- Convenience views for the agent ------------------------------------------------
+-- LLM cache and agent traces (design section 12) ------------------------------------
 
-CREATE VIEW IF NOT EXISTS v_integration_overview AS
+CREATE TABLE IF NOT EXISTS llm_cache (
+    prompt_hash TEXT PRIMARY KEY,
+    model       TEXT NOT NULL,
+    response    TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_runs (
+    id          INTEGER PRIMARY KEY,
+    run_id      INTEGER NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    question    TEXT NOT NULL,
+    answer      TEXT,
+    citations   TEXT,
+    status      TEXT NOT NULL DEFAULT 'running',
+    tool_calls  INTEGER NOT NULL DEFAULT 0,
+    tokens_in   INTEGER NOT NULL DEFAULT 0,
+    tokens_out  INTEGER NOT NULL DEFAULT 0,
+    cost_usd    REAL NOT NULL DEFAULT 0,
+    latency_ms  INTEGER,
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_steps (
+    id           INTEGER PRIMARY KEY,
+    agent_run_id INTEGER NOT NULL REFERENCES agent_runs(id) ON DELETE CASCADE,
+    step         INTEGER NOT NULL,
+    kind         TEXT NOT NULL CHECK (kind IN ('llm', 'tool', 'check')),
+    name         TEXT NOT NULL,
+    input        TEXT,
+    output       TEXT,
+    row_count    INTEGER,
+    is_error     INTEGER NOT NULL DEFAULT 0,
+    latency_ms   INTEGER NOT NULL DEFAULT 0
+);
+
+-- Prioritisation (design section 10), recomputed after each ingest ---------------
+
+CREATE TABLE IF NOT EXISTS priority_scores (
+    product_id            INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    taxonomy_id           TEXT NOT NULL REFERENCES use_case_taxonomy(id),
+    target_platform       TEXT,
+    implemented           INTEGER NOT NULL,
+    prevalence            REAL NOT NULL,
+    momentum              REAL NOT NULL,
+    licence_accessibility REAL NOT NULL,
+    foundation            REAL NOT NULL,
+    gap                   REAL NOT NULL,
+    score                 REAL NOT NULL,
+    band                  TEXT NOT NULL CHECK (band IN ('P1', 'P2', 'P3')),
+    explanation           TEXT NOT NULL,
+    PRIMARY KEY (product_id, taxonomy_id)
+);
+
+-- Vendor licensing docs (design section 11) ----------------------------------------
+
+CREATE TABLE IF NOT EXISTS vendor_docs (
+    id           INTEGER PRIMARY KEY,
+    product_id   INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    url          TEXT NOT NULL UNIQUE,
+    content_hash TEXT NOT NULL,
+    fetched_at   TEXT NOT NULL,
+    text         TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vendor_doc_chunks (
+    id            INTEGER PRIMARY KEY,
+    vendor_doc_id INTEGER NOT NULL REFERENCES vendor_docs(id) ON DELETE CASCADE,
+    title         TEXT NOT NULL,
+    text          TEXT NOT NULL
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS vendor_doc_chunks_fts USING fts5(
+    title, text, content = 'vendor_doc_chunks', content_rowid = 'id'
+);
+
+CREATE TRIGGER IF NOT EXISTS vendor_doc_chunks_ai AFTER INSERT ON vendor_doc_chunks BEGIN
+    INSERT INTO vendor_doc_chunks_fts (rowid, title, text) VALUES (new.id, new.title, new.text);
+END;
+
+CREATE TRIGGER IF NOT EXISTS vendor_doc_chunks_ad AFTER DELETE ON vendor_doc_chunks BEGIN
+    INSERT INTO vendor_doc_chunks_fts (vendor_doc_chunks_fts, rowid, title, text)
+    VALUES ('delete', old.id, old.title, old.text);
+END;
+
+CREATE TABLE IF NOT EXISTS product_licence_features (
+    id            INTEGER PRIMARY KEY,
+    product_id    INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    vendor_doc_id INTEGER NOT NULL REFERENCES vendor_docs(id) ON DELETE CASCADE,
+    tier          TEXT NOT NULL CHECK (tier IN ('trial', 'nfr', 'licensed', 'unknown')),
+    vendor_tier   TEXT,
+    feature       TEXT NOT NULL,
+    taxonomy_id   TEXT REFERENCES use_case_taxonomy(id),
+    quote         TEXT NOT NULL,
+    confidence    REAL NOT NULL DEFAULT 0.8
+);
+
+-- Views: the agent's query surface (design section 6.5) ------------------------------
+-- Dropped and recreated on every schema init so definition changes reach existing databases.
+-- Each view exposes the fact ids get_evidence needs (integration_id, use_case_id, ...).
+
+DROP VIEW IF EXISTS v_integration_overview;
+CREATE VIEW v_integration_overview AS
 SELECT i.id AS integration_id,
        i.name AS integration,
        pl.name AS platform,
+       pl.category_default AS platform_category,
        p.canonical_name AS product,
+       p.vendor,
        i.version,
        i.first_release_date,
+       i.last_release_date,
+       i.support_tier,
        i.url
 FROM integrations i
 JOIN platforms pl ON pl.id = i.platform_id
 LEFT JOIN integration_products ip ON ip.integration_id = i.id
 LEFT JOIN products p ON p.id = ip.product_id;
 
-CREATE VIEW IF NOT EXISTS v_use_case_endpoints AS
-SELECT i.name AS integration,
+DROP VIEW IF EXISTS v_use_case_endpoints;
+CREATE VIEW v_use_case_endpoints AS
+SELECT i.id AS integration_id,
+       i.name AS integration,
        pl.name AS platform,
+       p.canonical_name AS product,
+       uc.id AS use_case_id,
        uc.native_name AS use_case,
+       uc.content_kind,
        uc.taxonomy_id,
        uc.category,
+       e.id AS endpoint_id,
        e.method,
+       e.host,
        e.path_normalized,
        e.auth_type,
        e.pagination,
+       e.rate_limit_handling,
        e.has_retry,
-       e.retry_count
+       e.retry_count,
+       e.backoff
 FROM use_cases uc
 JOIN integrations i ON i.id = uc.integration_id
 JOIN platforms pl ON pl.id = i.platform_id
+LEFT JOIN integration_products ip ON ip.integration_id = i.id
+LEFT JOIN products p ON p.id = ip.product_id
 LEFT JOIN use_case_api ua ON ua.use_case_id = uc.id
 LEFT JOIN api_endpoints e ON e.id = ua.endpoint_id;
+
+DROP VIEW IF EXISTS v_field_mappings;
+CREATE VIEW v_field_mappings AS
+SELECT fm.id AS field_mapping_id,
+       i.id AS integration_id,
+       i.name AS integration,
+       pl.name AS platform,
+       p.canonical_name AS product,
+       fm.src_field,
+       fm.dst_field,
+       fm.target_schema,
+       fm.transform,
+       fm.context
+FROM field_mappings fm
+JOIN integrations i ON i.id = fm.integration_id
+JOIN platforms pl ON pl.id = i.platform_id
+LEFT JOIN integration_products ip ON ip.integration_id = i.id
+LEFT JOIN products p ON p.id = ip.product_id;
+
+DROP VIEW IF EXISTS v_coverage;
+CREATE VIEW v_coverage AS
+SELECT p.canonical_name AS product,
+       pl.name AS platform,
+       SUM(uc.category = 'SIEM') AS siem_use_cases,
+       SUM(uc.category = 'SOAR') AS soar_use_cases,
+       SUM(uc.category = 'Observability') AS observability_use_cases,
+       COUNT(DISTINCT uc.taxonomy_id) AS distinct_taxonomy_ids,
+       COUNT(DISTINCT i.id) AS integrations
+FROM products p
+JOIN integration_products ip ON ip.product_id = p.id
+JOIN integrations i ON i.id = ip.integration_id
+JOIN platforms pl ON pl.id = i.platform_id
+LEFT JOIN use_cases uc ON uc.integration_id = i.id
+GROUP BY p.id, pl.id;
+
+DROP VIEW IF EXISTS v_use_case_timeline;
+CREATE VIEW v_use_case_timeline AS
+SELECT uc.id AS use_case_id,
+       i.id AS integration_id,
+       pl.name AS platform,
+       p.canonical_name AS product,
+       i.name AS integration,
+       uc.native_name AS use_case,
+       uc.taxonomy_id,
+       uc.category,
+       uc.version_added,
+       uc.date_added,
+       uc.date_source,
+       CASE uc.date_source
+           WHEN 'release_notes' THEN 'strong'
+           WHEN 'playbook_metadata' THEN 'medium'
+           WHEN 'git_history' THEN 'medium'
+           ELSE 'weak'
+       END AS date_strength
+FROM use_cases uc
+JOIN integrations i ON i.id = uc.integration_id
+JOIN platforms pl ON pl.id = i.platform_id
+LEFT JOIN integration_products ip ON ip.integration_id = i.id
+LEFT JOIN products p ON p.id = ip.product_id;
+
+DROP VIEW IF EXISTS v_priority_scores;
+CREATE VIEW v_priority_scores AS
+SELECT p.canonical_name AS product,
+       ps.taxonomy_id,
+       t.label AS use_case_label,
+       t.category,
+       ps.target_platform,
+       ps.implemented,
+       ps.prevalence,
+       ps.momentum,
+       ps.licence_accessibility,
+       ps.foundation,
+       ps.gap,
+       ps.score,
+       ps.band,
+       ps.explanation
+FROM priority_scores ps
+JOIN products p ON p.id = ps.product_id
+JOIN use_case_taxonomy t ON t.id = ps.taxonomy_id;
+
+DROP VIEW IF EXISTS v_licence_matrix;
+CREATE VIEW v_licence_matrix AS
+SELECT 'licence_requirements' AS fact_table,
+       lr.id AS fact_id,
+       p.canonical_name AS product,
+       pl.name AS platform,
+       i.name AS integration,
+       uc.native_name AS use_case,
+       uc.taxonomy_id,
+       lr.tier,
+       lr.requirement,
+       'integration requirement' AS source_kind
+FROM licence_requirements lr
+JOIN integrations i ON i.id = lr.integration_id
+JOIN platforms pl ON pl.id = i.platform_id
+LEFT JOIN integration_products ip ON ip.integration_id = i.id
+LEFT JOIN products p ON p.id = ip.product_id
+LEFT JOIN use_cases uc ON uc.id = lr.use_case_id
+UNION ALL
+SELECT 'product_licence_features', f.id, p.canonical_name, NULL, NULL, NULL, f.taxonomy_id, f.tier,
+       f.feature || COALESCE(' (' || f.vendor_tier || ')', ''), 'vendor documentation'
+FROM product_licence_features f
+JOIN products p ON p.id = f.product_id;

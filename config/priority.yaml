@@ -1,0 +1,38 @@
+# Prioritisation (design section 10). Ranks (product, taxonomy use case) pairs into P1 / P2 / P3.
+# Only Microsoft Sentinel is indexed for now, so "prevalence" is measured across products on the
+# indexed platforms (how many peer products implement the use case) instead of across platforms.
+
+target_platform: Microsoft Sentinel   # platform the "gap" signal looks at
+momentum_window_months: 24
+
+weights:
+  prevalence: 0.35
+  momentum: 0.15
+  licence_accessibility: 0.20
+  foundation: 0.15
+  gap: 0.15
+
+bands:
+  p1: 0.60   # score >= p1 -> P1
+  p2: 0.35   # p2 <= score < p1 -> P2, else P3
+
+# Licence accessibility per tier found for the use case (1 = easy to licence).
+licence_scores:
+  none_noted: 1.0
+  trial: 1.0
+  nfr: 1.0
+  unknown: 0.5
+  licensed: 0.0
+
+# Foundation value per taxonomy id prefix or id; first match wins.
+foundation:
+  - {match: "ingest_", value: 1.0}
+  - {match: "detection_rule", value: 0.7}
+  - {match: "hunting_query", value: 0.7}
+  - {match: "normalization_parser", value: 0.7}
+  - {match: "enrich_", value: 0.7}
+  - {match: "dashboard", value: 0.6}
+  - {match: "", value: 0.5}
+
+# Taxonomy ids that are content rather than product capabilities are not ranked.
+exclude_taxonomy: []

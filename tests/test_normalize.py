@@ -1,7 +1,7 @@
 import pytest
 
 from atlas.config import AtlasConfig
-from atlas.normalize.endpoints import split_endpoint
+from atlas.normalize.endpoints import normalise_auth_type, split_endpoint
 from atlas.normalize.products import ProductResolver
 from atlas.normalize.use_cases import UseCaseClassifier
 
@@ -74,3 +74,35 @@ def test_resolve_first_prefers_a_known_product(atlas_config: AtlasConfig) -> Non
 )
 def test_use_case_classification(atlas_config: AtlasConfig, kind: str, text: str, expected: str) -> None:
     assert UseCaseClassifier(atlas_config.use_cases).classify(kind, text) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw", "canonical"),
+    [
+        ("apiKey", "APIKey"),
+        ("APIKey", "APIKey"),
+        ("api_key", "APIKey"),
+        ("oauth2", "OAuth2"),
+        ("OAuth2", "OAuth2"),
+        ("basic", "Basic"),
+        ("ManagedServiceIdentity", "ManagedServiceIdentity"),
+        ("Bearer token", "Bearer"),
+        ("JwtToken", "JwtToken"),
+        (None, None),
+    ],
+)
+def test_auth_type_normalisation(raw: str | None, canonical: str | None) -> None:
+    assert normalise_auth_type(raw) == canonical
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Contain host - Acme", "isolate_host"),
+        ("Network containment of a device", "isolate_host"),
+        ("FileScan Blob Enrichment reads files from a storage container", "enrich_indicator"),
+        ("List permissions: the response contains the permission list", "soar_action"),
+    ],
+)
+def test_isolate_host_ignores_container_and_contains(atlas_config: AtlasConfig, text: str, expected: str) -> None:
+    assert UseCaseClassifier(atlas_config.use_cases).classify("playbook", text, None) == expected

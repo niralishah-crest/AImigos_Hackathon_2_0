@@ -7,8 +7,8 @@ import sqlite3
 from collections import Counter
 from dataclasses import dataclass, field
 
+from atlas.analytics.priority import refresh_priorities
 from atlas.config import AtlasConfig, SourceConfig
-from atlas.llm.gap_fill import GapFiller, NoopGapFiller
 from atlas.normalize.products import ProductResolver
 from atlas.normalize.use_cases import UseCaseClassifier
 from atlas.parsers import get_parser
@@ -28,12 +28,9 @@ class RunReport:
 
 
 class IngestPipeline:
-    def __init__(
-        self, config: AtlasConfig, connection: sqlite3.Connection, gap_filler: GapFiller | None = None
-    ):
+    def __init__(self, config: AtlasConfig, connection: sqlite3.Connection):
         self.config = config
         self.connection = connection
-        self.gap_filler = gap_filler or NoopGapFiller()
         self.products = ProductResolver(config.products)
         self.classifier = UseCaseClassifier(config.use_cases)
         normalisation_config = json.dumps(
@@ -55,6 +52,7 @@ class IngestPipeline:
             for source in sources:
                 self._run_source(source, force, report)
             repository.prune_unlinked_review_products(self.connection)
+            report.counters["priority_rows"] = refresh_priorities(self.connection, self.config.priority)
         except Exception:
             status = "error"
             raise
@@ -86,9 +84,6 @@ class IngestPipeline:
                 report.counters["units_failed"] += 1
                 report.failures.append(f"{unit.path}: {error}")
                 continue
-
-            for gap in parsed.gaps:
-                parsed = self.gap_filler.fill(parsed, gap, acquired.root)
 
             taxonomy_ids = [
                 use_case.taxonomy_id

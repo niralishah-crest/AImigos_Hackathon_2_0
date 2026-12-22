@@ -12,7 +12,8 @@ _CLAUSE = re.compile(r"\|\s*(project-rename|project|extend)\b", re.IGNORECASE)
 _ASSIGNMENT = re.compile(r"^\s*(?P<dst>[A-Za-z_][\w]*)\s*=\s*(?P<expr>.+?)\s*$", re.DOTALL)
 _SIMPLE_SOURCE = re.compile(
     r"^(?:(?P<cast>to\w+)\(\s*)?"
-    r"(?P<src>[A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*|\[\s*['\"][^'\"]+['\"]\s*\])*)"
+    r"(?P<src>(?:[A-Za-z_][\w]*|\[\s*['\"][^'\"]+['\"]\s*\])"
+    r"(?:\.[A-Za-z_][\w]*|\[\s*['\"][^'\"]+['\"]\s*\])*)"
     r"(?(cast)\s*\))$"
 )
 _LITERALS = {"true", "false", "null", "dynamic", "now"}
@@ -61,7 +62,8 @@ def _clause_bodies(query: str) -> list[str]:
 
 
 def _normalise_source(src: str) -> str:
-    return re.sub(r"\[\s*['\"]([^'\"]+)['\"]\s*\]", r".\1", src)
+    # A bracket-quoted root column (`['cs-bytes']`) has no leading identifier, so drop the dot it gains.
+    return re.sub(r"\[\s*['\"]([^'\"]+)['\"]\s*\]", r".\1", src).removeprefix(".")
 
 
 def extract_mappings(query: str) -> list[KqlMapping]:

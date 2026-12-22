@@ -312,6 +312,15 @@ def _bool(value: bool | None) -> int | None:
     return None if value is None else int(value)
 
 
+def prune_unlinked_review_products(connection: sqlite3.Connection) -> int:
+    """Drop needs-review placeholders no integration links to any more (e.g. after an alias was added)."""
+    with connection:
+        return connection.execute(
+            "DELETE FROM products WHERE needs_review = 1 "
+            "AND NOT EXISTS (SELECT 1 FROM integration_products ip WHERE ip.product_id = products.id)"
+        ).rowcount
+
+
 def start_run(connection: sqlite3.Connection, kind: str, sources: list[str]) -> int:
     with connection:
         return connection.execute(

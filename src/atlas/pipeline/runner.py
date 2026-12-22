@@ -54,6 +54,7 @@ class IngestPipeline:
         try:
             for source in sources:
                 self._run_source(source, force, report)
+            repository.prune_unlinked_review_products(self.connection)
         except Exception:
             status = "error"
             raise

@@ -45,3 +45,49 @@ products:
   - name: Microsoft Entra ID
     vendor: Microsoft
     aliases: [microsoft entra id, entra id, azure active directory, azure ad, aad]
+  # Milestone 2: products of the additional Sentinel solutions
+  - name: Armis Centrix
+    vendor: Armis
+    aliases: [armis, armis centrix, armis platform]
+  - name: BitSight Security Ratings
+    vendor: BitSight
+    aliases: [bitsight, bitsight security ratings]
+  - name: Censys
+    vendor: Censys
+    aliases: [censys, censys asm, censys attack surface management]
+  - name: Cofense Triage
+    vendor: Cofense
+    aliases: [cofense triage, cofensetriage]
+  - name: Cofense Intelligence
+    vendor: Cofense
+    aliases: [cofense intelligence, cofenseintelligence, cofense threathq]
+  - name: Corelight
+    vendor: Corelight
+    aliases: [corelight, corelight sensor, corelight open ndr]
+  - name: Dataminr Pulse
+    vendor: Dataminr
+    aliases: [dataminr, dataminr pulse]
+  - name: ExtraHop RevealX
+    vendor: ExtraHop
+    aliases: [extrahop, extrahop reveal x, extrahop revealx, revealx, reveal x]
+  - name: Google Threat Intelligence
+    vendor: Google
+    aliases: [google threat intelligence, gti, google ti]
+  - name: VirusTotal
+    vendor: Google
+    aliases: [virustotal, virus total]
+  - name: Infoblox Threat Defense
+    vendor: Infoblox
+    aliases: [infoblox, infoblox threat defense, bloxone, bloxone threat defense, infoblox cloud, infoblox soc insights]
+  - name: Infoblox NIOS
+    vendor: Infoblox
+    aliases: [infoblox nios, nios]
+  - name: Tenable Vulnerability Management
+    vendor: Tenable
+    aliases: [tenable, tenable app, tenable vm, tenable io, tenable.io, tenableio, tenable vulnerability management]
+  - name: Tenable Identity Exposure
+    vendor: Tenable
+    aliases: [tenable ie, tenable ad, tenable.ad, tenablead, tenable identity exposure]
+  - name: VMware Carbon Black Cloud
+    vendor: VMware
+    aliases: [carbon black, carbon black cloud, vmware carbon black, vmware carbon black cloud, cb cloud]

@@ -81,4 +81,14 @@ A separate, config-driven vendor-doc collector feeds `doc_chunks` and `licence_r
 - **The unit fingerprint includes the normalisation config.** The hash covers the parser name and version plus a digest of `use_cases.yaml` and `products.yaml`. Otherwise a taxonomy or alias change would be skipped by the incremental run and leave stale classifications.
 - **Playbook custom connectors** (`Microsoft.Web/customApis` with a Swagger spec) yield one `connector_action` use case per operation. For example, Okta "Suspend User" maps to `disable_user`. These are the integration's real SOAR capabilities.
 - **Logic Apps actions without an explicit `retryPolicy`** are recorded as `has_retry = 1` with the platform default (exponential, 4 retries) at confidence 0.7, because the platform applies retries implicitly. `retryPolicy: none` is recorded as `has_retry = 0`.
-- **Product name matching does not split camelCase**, so "CrowdStrike" stays one token and matches the alias "crowdstrike".
+- **Product name matching does not split camelCase**, so "CrowdStrike" stays one token and matches the alias "crowdstrike". Folder names such as `CofenseTriage` therefore need their own alias (`cofensetriage`).
+
+### Milestone 2 (19 Sentinel solutions)
+
+- **Product granularity is the vendor product, not the solution.** `NetskopeWebTx` and `Netskopev2` both resolve to Netskope. `Tenable App` resolves to Tenable Vulnerability Management; Tenable Identity Exposure is a separate product for when its content is split out. VirusTotal and Google Threat Intelligence stay separate products under vendor Google.
+- **Manifest fields can be a string where a list is expected** (Infoblox playbook `prerequisites`). The parser wraps them with `_as_list`; before that, it stored one licence row per character.
+- **"Azure subscription" is not a vendor licence.** It is removed before tier matching, so only vendor subscriptions and licences give `licensed`.
+- **Unlinked needs-review placeholders are pruned at the end of each run.** Otherwise adding an alias leaves the old unresolved product behind and inflates the review count.
+- **KQL bracket-quoted root columns** (`['cs-bytes']`, used for names with hyphens) are extracted as simple mappings.
+- **Not every connector calls an API.** Blob-storage CCF connectors (NetskopeWebTx) and agent-based ones (Corelight) correctly have no `api_endpoints` and no gap.
+- **Known noise:** playbook `prerequisites` include setup steps (for example, "create a Teams channel"), and they are stored as `unknown`-tier licence requirements. The licensing collector (milestone 7) should filter or reclassify them.

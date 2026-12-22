@@ -759,7 +759,7 @@ tests/                 unit + pipeline tests with offline fixtures
 | # | Milestone | Deliverable | Status |
 |---|---|---|---|
 | 1 | Store + pipeline skeleton + Sentinel parser | Stages 1–4, 6, 7; schema; 39 tests | **Done** |
-| 2 | Sentinel scaled to ~15–20 solutions; product review pass | Config change + alias tuning | Next |
+| 2 | Sentinel scaled to ~15–20 solutions; product review pass | 19 solutions, 18 products, 0 needing review; 54 tests | **Done** |
 | 3 | XSOAR, Elastic and Datadog parsers | At least 4 platforms, at least 50 integrations, all 3 categories | Planned |
 | 4 | LLM client + gap-fill with quote verification | Stage 5, `llm_calls` logging, cache | Planned |
 | 5 | Agent tools + loop + citation check | `atlas ask` CLI | Planned |

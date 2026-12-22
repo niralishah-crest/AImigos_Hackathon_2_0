@@ -1,8 +1,11 @@
+import json
 from pathlib import Path
+
+import pytest
 
 from atlas.models import ParsedIntegration
 from atlas.parsers.base import UnitContext
-from atlas.parsers.sentinel import SentinelSolutionParser
+from atlas.parsers.sentinel import SentinelSolutionParser, _licence_tier
 
 
 def _parse(repo: Path) -> ParsedIntegration:
@@ -91,3 +94,29 @@ def test_every_fact_has_evidence_with_lines(sentinel_repo: Path) -> None:
     assert all(fact.evidence for fact in facts)
     endpoint_evidence = [item for endpoint in parsed.endpoints for item in endpoint.evidence]
     assert all(item.line_start for item in endpoint_evidence)
+
+
+def test_playbook_prerequisites_given_as_a_string(sentinel_repo: Path) -> None:
+    playbook = (
+        sentinel_repo / "Solutions" / "Acme Falcon" / "Playbooks" / "Acme-ContainHost" / "azuredeploy.json"
+    )
+    document = json.loads(playbook.read_text(encoding="utf-8"))
+    document["metadata"]["prerequisites"] = "User must have a valid Acme API key"
+    playbook.write_text(json.dumps(document, indent=2), encoding="utf-8")
+
+    requirements = [licence.requirement for licence in _parse(sentinel_repo).licences]
+    assert "Isolate endpoint - Acme: User must have a valid Acme API key" in requirements
+    assert not any(requirement.endswith(": U") for requirement in requirements)
+
+
+@pytest.mark.parametrize(
+    ("text", "tier"),
+    [
+        ("Azure Subscription", "unknown"),
+        ("An Azure subscription with Owner role", "unknown"),
+        ("A valid Acme subscription is required", "licensed"),
+        ("Acme Falcon Insight licence", "licensed"),
+    ],
+)
+def test_licence_tier_ignores_azure_subscription(text: str, tier: str) -> None:
+    assert _licence_tier(text) == tier

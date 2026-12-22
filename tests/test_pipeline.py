@@ -98,3 +98,16 @@ def test_taxonomy_change_reprocesses_units(atlas_config: AtlasConfig, connection
     IngestPipeline(atlas_config, connection).run()
     atlas_config.use_cases.fallback["analytic_rule"] = "hunting_query"
     assert IngestPipeline(atlas_config, connection).run().counters["units_changed"] == 1
+
+
+def test_unresolved_product_placeholder_is_pruned_once_resolved(
+    atlas_config: AtlasConfig, connection: sqlite3.Connection
+) -> None:
+    known_products = list(atlas_config.products)
+    atlas_config.products = [p for p in known_products if p.name != "CrowdStrike Falcon"]
+    IngestPipeline(atlas_config, connection).run()
+    assert _scalar(connection, "SELECT COUNT(*) FROM products WHERE needs_review = 1") == 1
+
+    atlas_config.products = known_products
+    IngestPipeline(atlas_config, connection).run(force=True)
+    assert _scalar(connection, "SELECT COUNT(*) FROM products WHERE needs_review = 1") == 0

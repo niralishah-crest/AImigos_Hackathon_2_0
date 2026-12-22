@@ -56,6 +56,8 @@ _TIER_PATTERNS: list[tuple[LicenceTier, re.Pattern[str]]] = [
         re.compile(r"\b(licen[cs]e[sd]?|subscription|premium|enterprise edition|add-on)\b", re.IGNORECASE),
     ),
 ]
+# The customer's own Azure subscription is a deployment prerequisite, not a vendor licence.
+_AZURE_SUBSCRIPTION = re.compile(r"\bazure subscriptions?\b", re.IGNORECASE)
 _ASIM_NAME = re.compile(r"^(?:Custom-|Microsoft-)?(?:_?ASim|_?Im|vim)", re.IGNORECASE)
 
 
@@ -69,7 +71,15 @@ def _walk(node: Any) -> Iterator[dict]:
             yield from _walk(item)
 
 
+def _as_list(value: Any) -> list:
+    """Manifests sometimes give a single string where a list is expected; never iterate its characters."""
+    if value is None or value == "":
+        return []
+    return value if isinstance(value, list) else [value]
+
+
 def _licence_tier(text: str) -> LicenceTier:
+    text = _AZURE_SUBSCRIPTION.sub(" ", text)
     for tier, pattern in _TIER_PATTERNS:
         if pattern.search(text):
             return tier
@@ -84,7 +94,7 @@ def _strip_markdown(text: str) -> str:
 
 class SentinelSolutionParser:
     name = "sentinel_solution"
-    version = "0.1.0"
+    version = "0.2.1"
 
     def parse(self, context: UnitContext) -> ParsedIntegration:
         return _SolutionExtraction(context).run()
@@ -224,7 +234,7 @@ class _SolutionExtraction:
     @staticmethod
     def _data_type_names(ui_config: dict | None) -> list[str]:
         names = []
-        for data_type in (ui_config or {}).get("dataTypes", []) or []:
+        for data_type in _as_list((ui_config or {}).get("dataTypes")):
             name = data_type.get("name", "") if isinstance(data_type, dict) else ""
             if name and "{{" not in name:
                 names.append(name)
@@ -353,7 +363,7 @@ class _SolutionExtraction:
 
     def _parse_permissions(self, path: Path, ui_config: dict | None, title: str) -> None:
         permissions = (ui_config or {}).get("permissions") or {}
-        for custom in permissions.get("customs", []) or []:
+        for custom in _as_list(permissions.get("customs")):
             requirement = custom.get("name")
             if not requirement:
                 continue
@@ -428,7 +438,7 @@ class _SolutionExtraction:
         document = self.ctx.try_json(path)
         if not isinstance(document, dict):
             return
-        resources = document.get("resources", []) or []
+        resources = _as_list(document.get("resources"))
         custom_apis = [r for r in resources if str(r.get("type", "")).lower().endswith("/customapis")]
         workflows = [r for r in resources if str(r.get("type", "")).lower() == "microsoft.logic/workflows"]
         for custom_api in custom_apis:
@@ -456,7 +466,7 @@ class _SolutionExtraction:
                 evidence=[self.ctx.evidence(path, f'"title": "{title}"')],
             )
         )
-        for prerequisite in metadata.get("prerequisites", []) or []:
+        for prerequisite in _as_list(metadata.get("prerequisites")):
             text = _strip_markdown(str(prerequisite))
             if text:
                 self.result.licences.append(

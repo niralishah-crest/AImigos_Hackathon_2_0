@@ -16,6 +16,19 @@ def test_kql_extracts_simple_assignments_only() -> None:
     }
 
 
+def test_kql_bracket_quoted_root_columns() -> None:
+    query = (
+        "source | project TimeGenerated = datetime(1970-01-01) + totimespan(tolong(['x-cs-timestamp']) * 1sec), "
+        "Date = ['date'], CsBytes = toint(['cs-bytes']), Nested = ['http-info'].host"
+    )
+    mappings = {(m.src_field, m.dst_field, m.transform) for m in extract_mappings(query)}
+    assert mappings == {
+        ("date", "Date", None),
+        ("cs-bytes", "CsBytes", "toint"),
+        ("http-info.host", "Nested", None),
+    }
+
+
 def test_kql_project_rename() -> None:
     mappings = extract_mappings("T | project-rename SrcIpAddr = client_ip_s, DstPort = port_d")
     assert [(m.src_field, m.dst_field) for m in mappings] == [

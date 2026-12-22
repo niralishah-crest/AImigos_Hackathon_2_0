@@ -25,7 +25,9 @@ Edit [config/sources.yaml](config/sources.yaml) and re-run `atlas ingest`. Only 
 | `config/products.yaml` | Canonical products and their aliases (entity resolution) |
 | `config/use_cases.yaml` | Use-case taxonomy and keyword classification rules |
 
-Changing the parser version, `products.yaml` or `use_cases.yaml` changes every unit's fingerprint, so the next run re-processes everything.
+Changing the parser version, `products.yaml` or `use_cases.yaml` changes every unit's fingerprint, so the next run re-processes everything. The fingerprint does not cover parser code, so bump the parser's `version` whenever you change it or a shared extractor (`kql.py`, `release_notes.py`).
+
+When you add a solution, run `atlas stats`. If `products needing review` is above 0, add the product or an alias to `products.yaml`.
 
 ## Layout
 
@@ -44,7 +46,7 @@ src/atlas/
 
 | Pillar | State |
 |---|---|
-| Ingestion and extraction | Microsoft Sentinel parser done (deterministic). Other platforms not started. LLM gap-fill is an interface only. |
+| Ingestion and extraction | Microsoft Sentinel parser done (deterministic), 19 solutions indexed. Other platforms not started. LLM gap-fill is an interface only. |
 | Knowledge store | Schema, evidence, FTS and views done |
 | Q&A agent, `POST /ask` | Not started |
 | Chronology | Release-note dating done; prioritisation not started |

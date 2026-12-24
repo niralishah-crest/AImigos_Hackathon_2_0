@@ -1,0 +1,117 @@
+:root {
+  /* Graphite ramp, light */
+  --bg: #f6f6f5;
+  --surface: #ffffff;
+  --raised: #f0f0ef;
+  --sunken: #ebebea;
+  --line: rgba(23, 23, 23, 0.09);
+  --line-strong: rgba(23, 23, 23, 0.16);
+
+  --text: #1a1a1a;
+  --text-2: #4f4f4f;
+  --text-3: #6e6e6e;
+
+  /* Ink blue, the one accent: citations, selection, focus */
+  --ink: #1f5c99;
+  --ink-strong: #174877;
+  --ink-wash: rgba(31, 92, 153, 0.08);
+
+  /* Category colours, used only as small marks inside content */
+  --siem: #b07a1f;
+  --soar: #b4472e;
+  --obs: #3d7a55;
+
+  --ok: #2f7d4f;
+  --bad: #c2372f;
+  --warn: #9a6a12;
+
+  --sans: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --r-sm: 4px;
+  --r: 8px;
+  --r-lg: 12px;
+
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+code,
+pre,
+.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -186,6 +186,7 @@ CREATE TABLE IF NOT EXISTS runs (
     status        TEXT NOT NULL DEFAULT 'running',
     sources       TEXT NOT NULL,
     units_seen    INTEGER NOT NULL DEFAULT 0,
+    units_new     INTEGER NOT NULL DEFAULT 0,
     units_changed INTEGER NOT NULL DEFAULT 0,
     units_skipped INTEGER NOT NULL DEFAULT 0,
     units_failed  INTEGER NOT NULL DEFAULT 0,
@@ -239,7 +240,8 @@ CREATE TABLE IF NOT EXISTS agent_runs (
     tokens_out  INTEGER NOT NULL DEFAULT 0,
     cost_usd    REAL NOT NULL DEFAULT 0,
     latency_ms  INTEGER,
-    created_at  TEXT NOT NULL
+    created_at  TEXT NOT NULL,
+    conversation_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS agent_steps (
@@ -252,7 +254,8 @@ CREATE TABLE IF NOT EXISTS agent_steps (
     output       TEXT,
     row_count    INTEGER,
     is_error     INTEGER NOT NULL DEFAULT 0,
-    latency_ms   INTEGER NOT NULL DEFAULT 0
+    latency_ms   INTEGER NOT NULL DEFAULT 0,
+    offset_ms    INTEGER
 );
 
 -- Prioritisation (design section 10), recomputed after each ingest ---------------
@@ -329,11 +332,44 @@ SELECT i.id AS integration_id,
        p.canonical_name AS product,
        p.vendor,
        i.version,
-       i.first_release_date,
+       NULLIF(i.first_release_date, '') AS first_release_date,
+       -- release_history: the oldest dated release. publisher_metadata: stated by the publisher only.
+       -- An XSOAR pack's first release is dated from the pack's `created` field, so it counts as metadata.
+       CASE WHEN COALESCE(i.first_release_date, '') = '' THEN NULL
+            WHEN i.first_release_date = r.first_dated AND pl.name <> 'Cortex XSOAR' THEN 'release_history'
+            ELSE 'publisher_metadata' END AS first_release_source,
+       CASE WHEN COALESCE(i.first_release_date, '') = '' THEN NULL
+            WHEN i.first_release_date = r.first_dated AND pl.name <> 'Cortex XSOAR' THEN 'strong'
+            ELSE 'medium' END AS first_release_strength,
        i.last_release_date,
        i.support_tier,
        i.url
 FROM integrations i
+JOIN platforms pl ON pl.id = i.platform_id
+LEFT JOIN (SELECT integration_id, MIN(NULLIF(release_date, '')) AS first_dated
+           FROM releases GROUP BY integration_id) r ON r.integration_id = i.id
+LEFT JOIN integration_products ip ON ip.integration_id = i.id
+LEFT JOIN products p ON p.id = ip.product_id;
+
+DROP VIEW IF EXISTS v_api_endpoints;
+CREATE VIEW v_api_endpoints AS
+SELECT e.id AS endpoint_id,
+       i.id AS integration_id,
+       i.name AS integration,
+       pl.name AS platform,
+       p.canonical_name AS product,
+       e.method,
+       e.host,
+       e.path_normalized,
+       e.auth_type,
+       e.pagination,
+       e.rate_limit_handling,
+       e.has_retry,
+       e.retry_count,
+       e.backoff,
+       (SELECT COUNT(*) FROM use_case_api ua WHERE ua.endpoint_id = e.id) AS use_cases
+FROM api_endpoints e
+JOIN integrations i ON i.id = e.integration_id
 JOIN platforms pl ON pl.id = i.platform_id
 LEFT JOIN integration_products ip ON ip.integration_id = i.id
 LEFT JOIN products p ON p.id = ip.product_id;
@@ -416,6 +452,7 @@ SELECT uc.id AS use_case_id,
        uc.date_source,
        CASE uc.date_source
            WHEN 'release_notes' THEN 'strong'
+           WHEN 'catalog_release' THEN 'strong'
            WHEN 'playbook_metadata' THEN 'medium'
            WHEN 'git_history' THEN 'medium'
            ELSE 'weak'

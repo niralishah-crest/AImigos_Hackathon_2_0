@@ -1,0 +1,50 @@
+---
+description: Pipeline for Acme EDR alerts.
+processors:
+  - set:
+      field: ecs.version
+      value: '8.11.0'
+  - rename:
+      field: message
+      target_field: event.original
+      ignore_missing: true
+  - json:
+      field: event.original
+      target_field: json
+  - date:
+      field: json.created_at
+      formats:
+        - ISO8601
+      if: ctx.json?.created_at != null
+  - rename:
+      field: json.severity
+      target_field: acme_edr.alert.severity
+      ignore_missing: true
+  - convert:
+      field: json.score
+      target_field: acme_edr.alert.score
+      type: long
+      on_failure:
+        - append:
+            field: error.message
+            value: '{{{_ingest.on_failure_message}}}'
+  - set:
+      field: host.hostname
+      copy_from: json.device.name
+      ignore_empty_value: true
+  - set:
+      field: rule.name
+      value: '{{{json.rule_name}}}'
+  - rename:
+      field: json.tmp
+      target_field: _tmp.value
+  - foreach:
+      field: json.tags
+      processor:
+        rename:
+          field: _ingest._value.name
+          target_field: _ingest._value.label
+on_failure:
+  - set:
+      field: event.kind
+      value: pipeline_error

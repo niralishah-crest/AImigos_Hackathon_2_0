@@ -1,0 +1,122 @@
+[
+ [
+  "D1",
+  "Critical",
+  "69 Sentinel solutions are stored with no use cases at all, among them PaloAlto-PAN-OS, ProofPointTap, Cloudflare, Wiz and Cyble Vision.",
+  "Their manifests list 517 items, 8% of the 6,425 items listed across all indexed solutions.",
+  "UnitContext.find (src/atlas/parsers/base.py:31) looks up paths relative to the solution folder. These manifests write 'Solutions/<name>/...' or '<name>/...', so nothing is found, and sentinel.py skips the item without a warning.",
+  "Strip the 'Solutions/' and '<name>/' prefixes before the lookup, log every skipped manifest item, bump the parser version and re-ingest.",
+  "H21",
+  "Fixed. 1 solution that ships files still has no content: Threat Intelligence Solution for Azure Government, whose listed files are not in the repository."
+ ],
+ [
+  "D2",
+  "Critical",
+  "Questions asked at the same time can fail with HTTP 500.",
+  "4 of 75 failed with 6 questions in parallel; all 4 worked when retried alone. Reproduced on a copy of the database: 'no such table: v_coverage'.",
+  "Agent.ask (src/atlas/agent/loop.py) runs init_schema for every question. It drops and recreates all views while other questions are reading them.",
+  "Run init_schema once at server start and remove it from Agent.ask.",
+  "E04, E06, E13, M25",
+  "Fixed. 0 of 75 failed with 6 in parallel."
+ ],
+ [
+  "D10",
+  "Critical",
+  "A question can fail with HTTP 500 after its answer is ready.",
+  "Found in the re-test: H17 failed once with 'PermissionError: [WinError 32]'.",
+  "run_claude (src/atlas/llm/claude_code.py) deletes a temporary folder. On Windows this fails while another process still holds it.",
+  "Ignore clean-up errors.",
+  "H17 (intermediate run)",
+  "Fixed. 0 of 75 failed in the final run."
+ ],
+ [
+  "D3",
+  "High",
+  "'Isolate host' tags are wrong for many items.",
+  "On the three SOAR platforms, 6 of the 12 tagged product-platform pairs are wrong (for example Dataminr 'alerts-get', Cofense 'report-attachment-list'). SentinelOne's 'disconnect-agent' on XSOAR is missed.",
+  "The rule in config/use_cases.yaml matches the ordinary words 'contain' and 'contained', and any 'quarantine', including file quarantine. It has no pattern for disconnecting from the network.",
+  "Require a host, device, endpoint or agent near the verb, drop bare 'contain', and add 'disconnect ... network'.",
+  "M06, H09, H25",
+  "Fixed. All 7 tagged pairs on the SOAR platforms are right."
+ ],
+ [
+  "D4",
+  "High",
+  "Retry logic in XSOAR code is missed.",
+  "OktaEventCollector.py lines 54-59 set 4 attempts with backoff; the store has 'unknown'. Half of all endpoints (1,276 of 2,547) have unknown retry behaviour.",
+  "The XSOAR code parser does not recognise RetryPolicy / ContentClient settings.",
+  "Detect RetryPolicy(max_attempts=...) and similar settings, or send these files to the LLM gap-fill step.",
+  "H03, H05",
+  "Fixed for RetryPolicy settings, named constants and hand-written loops. 1,285 of 2,620 endpoints are still unknown, mostly because the code states no setting."
+ ],
+ [
+  "D5",
+  "Medium",
+  "FalconFriday is counted as CrowdStrike Falcon.",
+  "Its manifest names FalconForce as author. 'How many integrations for Falcon' returns 23 instead of 22.",
+  "The bare alias 'falcon' in config/products.yaml matches any name containing it.",
+  "Remove the bare alias for name matching, or exclude FalconFriday.",
+  "M02",
+  "Fixed. 'Falcon' no longer matches inside other names; FalconFriday is its own FalconForce product."
+ ],
+ [
+  "D6",
+  "Medium",
+  "Hash blocking is missed when the action is called 'ban'.",
+  "Carbon Black Cloud on Splunk SOAR has 'ban hash', tagged as a generic action.",
+  "The block_hash rule only matches 'block'.",
+  "Add 'ban' and 'blocklist'.",
+  "H10",
+  "Fixed. The rule accepts 'ban' as well as 'block'."
+ ],
+ [
+  "D7",
+  "Medium",
+  "Follow-up questions lose their context.",
+  "'Which of those actions...' was answered as if it were a new question.",
+  "conversation_id is echoed back but earlier turns are not used (documented as a known limit).",
+  "Send the last one or two turns with the question.",
+  "H24",
+  "Fixed. The agent gets the last 3 answered turns of the conversation."
+ ],
+ [
+  "D8",
+  "Medium",
+  "Correct answers are labelled 'not_found' when they carry no citation.",
+  "E02, H04, H18, H23, M01, M05, M17, M18 and M22 gave full answers with this label in the latest run.",
+  "The grounding label is derived only from the number of citations.",
+  "Return evidence ids from explain_priority and coverage queries, and add a 'computed' label for counts.",
+  "E02, H04, H18, H23, M01, M05, M17, M18, M22",
+  "Fixed. Counts, totals and priority scores without a source line are labelled 'computed'. 'not_found' is left for answers the index can't give (E23, E24, H23, M22)."
+ ],
+ [
+  "D9",
+  "Low",
+  "Totals written by the model can be wrong.",
+  "E02 lists correct counts but says 720 instead of 719 (703 in the first run).",
+  "The model added the numbers itself.",
+  "Tell the agent to compute every total in SQL.",
+  "E02",
+  "Fixed. Query results now include the sum of each count column and the number of distinct ids, and the agent is told to use them."
+ ],
+ [
+  "D11",
+  "Medium",
+  "A weaker date can win over a better one.",
+  "M15 put XSOAR (2020-04-14) ahead of Splunk SOAR and set aside the app's own first release date, 2018-11-20.",
+  "The use-case timeline and the integration overview give different dates, and the overview has no date source.",
+  "Give the overview dates a source, and tell the agent to use them for 'which platform came first'.",
+  "M15, H17",
+  "Fixed. First release dates have a source and a strength, and the agent orders platforms by them."
+ ],
+ [
+  "D12",
+  "Low",
+  "Counts from the endpoint view leave out endpoints not linked to a use case.",
+  "M13 says 1,259 unknown; the table holds 1,285.",
+  "v_use_case_endpoints starts from use cases.",
+  "Add an endpoint view that starts from api_endpoints.",
+  "M13",
+  "Fixed. A new view, v_api_endpoints, lists every endpoint."
+ ]
+]

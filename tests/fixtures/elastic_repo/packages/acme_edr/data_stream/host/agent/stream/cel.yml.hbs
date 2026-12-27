@@ -1,0 +1,4 @@
+config_version: 2
+resource.url: {{api_url}}
+program: |
+  get(state.url).as(resp, {"events": [{"message": string(resp.Body)}], "want_more": false})

@@ -1,0 +1,7 @@
+title: Syslog
+type: logs
+streams:
+  - input: tcp
+    template_path: tcp.yml.hbs
+    title: Acme EDR syslog
+    description: Collect Acme EDR syslog over TCP

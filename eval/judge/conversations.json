@@ -1,0 +1,667 @@
+{
+ "H24": [
+  {
+   "id": "ans_000395",
+   "conversation_id": "conv_53754c77636f",
+   "question": "What does the Splunk SOAR integration for Okta do?",
+   "scope": null,
+   "answer": "The Splunk SOAR Okta connector lets playbooks look up and manage Okta users, groups and roles. The indexed sources list 18 actions, which call the Okta `/api/v1/...` REST endpoints [1].\n\n**Look up information**\n- `list users`, `get user`, `list user groups`, `get group` and `get user groups` return user and group details. They map to the user-enrichment use case.\n- `list providers` and `list roles` are also available.\n\n**Contain a compromised account**\n- `disable user` suspends the user (`POST /api/v1/users/{id}/lifecycle/suspend`) and clears their sessions (`DELETE /api/v1/users/{id}/sessions`) [2].\n- `clear user sessions` revokes active sessions [3]. It was added in release 2.1.0 [4].\n- `reset password` calls `POST /api/v1/users/{id}/lifecycle/reset_password` [5].\n- `set password` and `enable user` (unsuspend) are also available.\n\n**Notify a user**\n- `send push notification` was added in release 2.0.1 [6][7]. It reads the user and their factors (`GET /api/v1/users/{id}/factors`).\n\n**Manage groups and roles**\n- `add group`, `add group user` and `remove group user` change groups and their membership.\n- `assign role` and `unassign role` change a user's roles.",
+   "citations": [
+    {
+     "index": 1,
+     "title": "okta.json line 11",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L11",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      11,
+      11
+     ],
+     "snippet": "\"name\": \"Okta\","
+    },
+    {
+     "index": 2,
+     "title": "okta.json line 1871",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1871",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1871,
+      1871
+     ],
+     "snippet": "\"action\": \"disable user\","
+    },
+    {
+     "index": 3,
+     "title": "okta.json line 1949",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1949",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1949,
+      1949
+     ],
+     "snippet": "\"action\": \"clear user sessions\","
+    },
+    {
+     "index": 4,
+     "title": "2.1.0.md line 6",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/release_notes/2.1.0.md#L6",
+     "path": "okta/release_notes/2.1.0.md",
+     "kind": "readme",
+     "platform": "Splunk SOAR",
+     "lines": [
+      6,
+      6
+     ],
+     "snippet": "* Added a new action 'clear user sessions'"
+    },
+    {
+     "index": 5,
+     "title": "okta.json line 1275",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1275",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1275,
+      1275
+     ],
+     "snippet": "\"action\": \"reset password\","
+    },
+    {
+     "index": 6,
+     "title": "okta.json line 56",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L56",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      56,
+      56
+     ],
+     "snippet": "\"action\": \"send push notification\","
+    },
+    {
+     "index": 7,
+     "title": "2.0.1.md line 7",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/release_notes/2.0.1.md#L7",
+     "path": "okta/release_notes/2.0.1.md",
+     "kind": "readme",
+     "platform": "Splunk SOAR",
+     "lines": [
+      7,
+      7
+     ],
+     "snippet": "* Added 'send push notification' action"
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000395",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 27999,
+    "output_tokens": 877,
+    "cost_usd": 0.0255,
+    "latency_ms": 22172
+   },
+   "created_at": "2026-12-27T09:29:31Z"
+  },
+  {
+   "id": "ans_000398",
+   "conversation_id": "conv_53754c77636f",
+   "question": "Which of those actions change a user's password, and which endpoint does each one call?",
+   "scope": null,
+   "answer": "Two of the actions change a user's password. In the indexed sources, each one calls its own endpoint.\n\n- **`reset password`** calls `POST /api/v1/users/{id}/lifecycle/reset_password` [1][2].\n- **`set password`** calls `POST /api/v1/users/{id}` [3][4]. The connector sends the request to `/users/{user_id}` with a POST and a JSON body.\n\nI didn't find any other action that touches passwords. The `disable user` and `clear user sessions` actions call session and suspend endpoints, not password ones.",
+   "citations": [
+    {
+     "index": 1,
+     "title": "okta.json line 1275",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1275",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1275,
+      1275
+     ],
+     "snippet": "\"action\": \"reset password\","
+    },
+    {
+     "index": 2,
+     "title": "okta_connector.py line 460",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta_connector.py#L460",
+     "path": "okta/okta_connector.py",
+     "kind": "code",
+     "platform": "Splunk SOAR",
+     "lines": [
+      460,
+      460
+     ],
+     "snippet": "ret_val, response = self._make_rest_call("
+    },
+    {
+     "index": 3,
+     "title": "okta.json line 1378",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1378",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1378,
+      1378
+     ],
+     "snippet": "\"action\": \"set password\","
+    },
+    {
+     "index": 4,
+     "title": "okta_connector.py line 486",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta_connector.py#L486",
+     "path": "okta/okta_connector.py",
+     "kind": "code",
+     "platform": "Splunk SOAR",
+     "lines": [
+      486,
+      486
+     ],
+     "snippet": "ret_val, response = self._make_rest_call(f\"/users/{quote(str(user_id), safe='')}\", action_result, json=request, method=\"post\")"
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000398",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 28284,
+    "output_tokens": 659,
+    "cost_usd": 0.022331,
+    "latency_ms": 19186
+   },
+   "created_at": "2026-12-27T09:29:53Z"
+  }
+ ],
+ "H24 repeat": [
+  {
+   "id": "ans_000396",
+   "conversation_id": "conv_d1f7105878dd",
+   "question": "What does the Splunk SOAR integration for Okta do?",
+   "scope": null,
+   "answer": "The Splunk SOAR Okta connector (version 3.0.0, Splunk-supported) is a response and enrichment connector. It has 18 actions that call the Okta API, mostly for user and group management [1].\n\n- **Enrich:** `list users`, `get user`, `list user groups`, `get group` and `get user groups`. They call `/api/v1/users`, `/api/v1/users/{id}`, `/api/v1/groups` and `/api/v1/users/{id}/groups`.\n- **Contain a user:**\n  - `disable user` suspends the account through `/lifecycle/suspend` and also clears sessions [2].\n  - `clear user sessions` revokes sessions with `DELETE /api/v1/users/{id}/sessions` [3]. It was added in release 2.1.0 [4].\n  - `enable user` unsuspends the account through `/lifecycle/unsuspend`.\n- **Credentials:** `reset password` calls `/lifecycle/reset_password` [5], and `set password` posts to `/api/v1/users/{id}`.\n- **Notify:** `send push notification` looks up the user and their factors (`/api/v1/users/{id}/factors`) [6]. It was added in release 2.0.1 [7].\n- **Group and role administration:**\n  - Groups: `add group`, `add group user` and `remove group user`.\n  - Roles: `list roles`, `assign role` and `unassign role`.\n  - Identity providers: `list providers`.\n\nThe connector is at https://github.com/splunk-soar-connectors/okta. The earliest release date I found is 2018-11-20, which is a weak date inferred from the first publish.",
+   "citations": [
+    {
+     "index": 1,
+     "title": "okta.json line 11",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L11",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      11,
+      11
+     ],
+     "snippet": "\"name\": \"Okta\","
+    },
+    {
+     "index": 2,
+     "title": "okta.json line 1871",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1871",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1871,
+      1871
+     ],
+     "snippet": "\"action\": \"disable user\","
+    },
+    {
+     "index": 3,
+     "title": "okta.json line 1949",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1949",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1949,
+      1949
+     ],
+     "snippet": "\"action\": \"clear user sessions\","
+    },
+    {
+     "index": 4,
+     "title": "2.1.0.md line 6",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/release_notes/2.1.0.md#L6",
+     "path": "okta/release_notes/2.1.0.md",
+     "kind": "readme",
+     "platform": "Splunk SOAR",
+     "lines": [
+      6,
+      6
+     ],
+     "snippet": "* Added a new action 'clear user sessions'"
+    },
+    {
+     "index": 5,
+     "title": "okta.json line 1275",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1275",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1275,
+      1275
+     ],
+     "snippet": "\"action\": \"reset password\","
+    },
+    {
+     "index": 6,
+     "title": "okta.json line 56",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L56",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      56,
+      56
+     ],
+     "snippet": "\"action\": \"send push notification\","
+    },
+    {
+     "index": 7,
+     "title": "2.0.1.md line 7",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/release_notes/2.0.1.md#L7",
+     "path": "okta/release_notes/2.0.1.md",
+     "kind": "readme",
+     "platform": "Splunk SOAR",
+     "lines": [
+      7,
+      7
+     ],
+     "snippet": "* Added 'send push notification' action"
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000396",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 28579,
+    "output_tokens": 1086,
+    "cost_usd": 0.028373,
+    "latency_ms": 22905
+   },
+   "created_at": "2026-12-27T09:29:31Z"
+  },
+  {
+   "id": "ans_000400",
+   "conversation_id": "conv_d1f7105878dd",
+   "question": "Which of those actions change a user's password, and which endpoint does each one call?",
+   "scope": null,
+   "answer": "Two actions in the Splunk SOAR Okta connector change a user's password:\n\n- **`reset password`** sends `POST /api/v1/users/{id}/lifecycle/reset_password` [1][2].\n- **`set password`** sends `POST /api/v1/users/{id}`. The connector code posts a request body to the user's own endpoint [3][4].\n\nNo other action in the index calls a password-related endpoint. `disable user`, `enable user` and `clear user sessions` change account state or sessions, not passwords.",
+   "citations": [
+    {
+     "index": 1,
+     "title": "okta.json line 1275",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1275",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1275,
+      1275
+     ],
+     "snippet": "\"action\": \"reset password\","
+    },
+    {
+     "index": 2,
+     "title": "okta_connector.py line 460",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta_connector.py#L460",
+     "path": "okta/okta_connector.py",
+     "kind": "code",
+     "platform": "Splunk SOAR",
+     "lines": [
+      460,
+      460
+     ],
+     "snippet": "ret_val, response = self._make_rest_call("
+    },
+    {
+     "index": 3,
+     "title": "okta.json line 1378",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1378",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1378,
+      1378
+     ],
+     "snippet": "\"action\": \"set password\","
+    },
+    {
+     "index": 4,
+     "title": "okta_connector.py line 486",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta_connector.py#L486",
+     "path": "okta/okta_connector.py",
+     "kind": "code",
+     "platform": "Splunk SOAR",
+     "lines": [
+      486,
+      486
+     ],
+     "snippet": "ret_val, response = self._make_rest_call(f\"/users/{quote(str(user_id), safe='')}\", action_result, json=request, method=\"post\")"
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000400",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 28722,
+    "output_tokens": 621,
+    "cost_usd": 0.022384,
+    "latency_ms": 17515
+   },
+   "created_at": "2026-12-27T09:29:54Z"
+  }
+ ],
+ "Chain": [
+  {
+   "id": "ans_000397",
+   "conversation_id": "conv_ceaf86c95504",
+   "question": "How many integrations exist for CrowdStrike?",
+   "scope": null,
+   "answer": "There are **22 distinct integrations** for the product CrowdStrike Falcon, which is the only CrowdStrike product in the index. The count comes from a distinct-integration query on the overview view.\n\nBy platform:\n- Splunk: 10\n- Microsoft Sentinel: 4\n- Netskope Cloud Exchange: 3\n- Cortex XSOAR: 2\n- Elastic Security: 2\n- Splunk SOAR: 1\n\nTwo examples from Microsoft Sentinel are \"CrowdStrike Falcon Endpoint Protection\" [1] and \"Cyren-CrowdStrike-ThreatIntelligence\" [2].",
+   "citations": [
+    {
+     "index": 1,
+     "title": "Solution_CrowdStrike.json line 2",
+     "url": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/CrowdStrike%20Falcon%20Endpoint%20Protection/Data/Solution_CrowdStrike.json#L2",
+     "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data/Solution_CrowdStrike.json",
+     "kind": "config",
+     "platform": "Microsoft Sentinel",
+     "lines": [
+      2,
+      2
+     ],
+     "snippet": "\"Name\": \"CrowdStrike Falcon Endpoint Protection\","
+    },
+    {
+     "index": 2,
+     "title": "Solution_CyrenCrowdStrike.json line 2",
+     "url": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/Cyren-CrowdStrike-ThreatIntelligence/Data/Solution_CyrenCrowdStrike.json#L2",
+     "path": "Solutions/Cyren-CrowdStrike-ThreatIntelligence/Data/Solution_CyrenCrowdStrike.json",
+     "kind": "config",
+     "platform": "Microsoft Sentinel",
+     "lines": [
+      2,
+      2
+     ],
+     "snippet": "\"Name\": \"Cyren-CrowdStrike-ThreatIntelligence\","
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000397",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 31949,
+    "output_tokens": 742,
+    "cost_usd": 0.021768,
+    "latency_ms": 22765
+   },
+   "created_at": "2026-12-27T09:29:31Z"
+  },
+  {
+   "id": "ans_000399",
+   "conversation_id": "conv_ceaf86c95504",
+   "question": "And for SentinelOne?",
+   "scope": null,
+   "answer": "SentinelOne has **10 distinct integrations** in the index. The count comes from a distinct-integration query on the overview view.\n\nBy platform:\n- Microsoft Sentinel: 4. One example is \"Cyren-SentinelOne-ThreatIntelligence\" [1].\n- Splunk: 2. One example is \"Technical Add On SentinelOne App For Splunk\" [2].\n- Cortex XSOAR: 1 [3]\n- Splunk SOAR: 1 [4]\n- Elastic Security: 1 [5]\n- Netskope Cloud Exchange: 1 [6]",
+   "citations": [
+    {
+     "index": 1,
+     "title": "Solution_CyrenSentinelOne.json line 2",
+     "url": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/Cyren-SentinelOne-ThreatIntelligence/Data/Solution_CyrenSentinelOne.json#L2",
+     "path": "Solutions/Cyren-SentinelOne-ThreatIntelligence/Data/Solution_CyrenSentinelOne.json",
+     "kind": "config",
+     "platform": "Microsoft Sentinel",
+     "lines": [
+      2,
+      2
+     ],
+     "snippet": "\"Name\": \"Cyren-SentinelOne-ThreatIntelligence\","
+    },
+    {
+     "index": 2,
+     "title": "app.json line 11",
+     "url": "https://splunkbase.splunk.com/app/5435",
+     "path": "5435/app.json",
+     "kind": "config",
+     "platform": "Splunk",
+     "lines": [
+      11,
+      11
+     ],
+     "snippet": "\"title\": \"Technical Add On SentinelOne App For Splunk\","
+    },
+    {
+     "index": 3,
+     "title": "pack_metadata.json line 2",
+     "url": "https://github.com/demisto/content/blob/91d07d640a8e65666e1a9439181938c70db06d72/Packs/SentinelOne/pack_metadata.json#L2",
+     "path": "Packs/SentinelOne/pack_metadata.json",
+     "kind": "config",
+     "platform": "Cortex XSOAR",
+     "lines": [
+      2,
+      2
+     ],
+     "snippet": "\"name\": \"SentinelOne\","
+    },
+    {
+     "index": 4,
+     "title": "sentinelone.json line 3",
+     "url": "https://github.com/splunk-soar-connectors/sentinelone/blob/HEAD/sentinelone.json#L3",
+     "path": "sentinelone/sentinelone.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      3,
+      3
+     ],
+     "snippet": "\"name\": \"SentinelOne\","
+    },
+    {
+     "index": 5,
+     "title": "manifest.yml line 3",
+     "url": "https://github.com/elastic/integrations/blob/d7d6f39dfe611c2f7c63a0c95a96a8ae7fb9ae9f/packages/sentinel_one/manifest.yml#L3",
+     "path": "packages/sentinel_one/manifest.yml",
+     "kind": "config",
+     "platform": "Elastic Security",
+     "lines": [
+      3,
+      3
+     ],
+     "snippet": "title: SentinelOne"
+    },
+    {
+     "index": 6,
+     "title": "manifest.json line 2",
+     "url": "https://github.com/netskopeoss/ta_cloud_exchange_plugins/blob/42912df146e0f307b444245294981ba9131ee304/sentinelone/manifest.json#L2",
+     "path": "sentinelone/manifest.json",
+     "kind": "config",
+     "platform": "Netskope Cloud Exchange",
+     "lines": [
+      2,
+      2
+     ],
+     "snippet": "\"name\": \"SentinelOne\","
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000399",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 27228,
+    "output_tokens": 585,
+    "cost_usd": 0.020972,
+    "latency_ms": 18500
+   },
+   "created_at": "2026-12-27T09:29:54Z"
+  },
+  {
+   "id": "ans_000402",
+   "conversation_id": "conv_ceaf86c95504",
+   "question": "Which of those are on Splunk?",
+   "scope": null,
+   "answer": "Two of the 10 SentinelOne integrations are on Splunk:\n\n- **Technical Add On SentinelOne App For Splunk**, version 7.1.0 [1]\n- **Input Add On for SentinelOne App For Splunk**, version 7.1.0 [2]\n\nBoth show a first release date of 2021-08-31. That date is the first release date in the overview view. I didn't check how it was derived.",
+   "citations": [
+    {
+     "index": 1,
+     "title": "app.json line 11",
+     "url": "https://splunkbase.splunk.com/app/5435",
+     "path": "5435/app.json",
+     "kind": "config",
+     "platform": "Splunk",
+     "lines": [
+      11,
+      11
+     ],
+     "snippet": "\"title\": \"Technical Add On SentinelOne App For Splunk\","
+    },
+    {
+     "index": 2,
+     "title": "app.json line 11",
+     "url": "https://splunkbase.splunk.com/app/5436",
+     "path": "5436/app.json",
+     "kind": "config",
+     "platform": "Splunk",
+     "lines": [
+      11,
+      11
+     ],
+     "snippet": "\"title\": \"Input Add On for SentinelOne App For Splunk\","
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000402",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 20537,
+    "output_tokens": 367,
+    "cost_usd": 0.015615,
+    "latency_ms": 11811
+   },
+   "created_at": "2026-12-27T09:30:12Z"
+  }
+ ],
+ "New subject": [
+  {
+   "id": "ans_000394",
+   "conversation_id": "conv_b12b4cb2e45c",
+   "question": "What does the Splunk SOAR integration for Okta do?",
+   "scope": null,
+   "answer": "The Splunk SOAR Okta app supports identity-management actions on Okta. The README says it \"supports various identity management actions on Okta\" [1]. The index lists 18 actions, all of which call the Okta REST API under `/api/v1`.\n\n- **User enrichment:** `list users`, `get user`, `list user groups`, `get group` and `get user groups`. These are read-only lookups on `/users` and `/groups`.\n- **Account containment:**\n  - `disable user` suspends the account through `/lifecycle/suspend` and also clears its sessions [2].\n  - `clear user sessions` calls `DELETE /users/{id}/sessions` [3]. It was added in release 2.1.0 [4].\n  - `reset password` calls `/lifecycle/reset_password` [5].\n  - `set password` and `enable user` (`/lifecycle/unsuspend`) are also available.\n- **Notification:** `send push notification` looks up the user and their factors (`/users/{id}/factors`).\n- **Group and role administration:** `add group`, `add group user`, `remove group user`, `list providers`, `list roles`, `assign role` and `unassign role`.\n\nThe README says `list users`, `list user groups`, `list providers` and `list roles` support pagination [1].",
+   "citations": [
+    {
+     "index": 1,
+     "title": "Okta README",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/README.md",
+     "path": "okta/README.md",
+     "kind": "readme",
+     "platform": "Splunk SOAR",
+     "lines": null,
+     "snippet": " ... 8.6.0\n\nThis app supports various identity management actions on Okta\n\n## Pagination\n\nThe pagination mechanism has been implemented for the investigative actions mentioned below.\n\n- list users\n- list user groups\n- list providers\n- list roles\n\nThe pagination mechanism has been explained ... "
+    },
+    {
+     "index": 2,
+     "title": "okta.json line 1871",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1871",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1871,
+      1871
+     ],
+     "snippet": "\"action\": \"disable user\","
+    },
+    {
+     "index": 3,
+     "title": "okta.json line 1949",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1949",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1949,
+      1949
+     ],
+     "snippet": "\"action\": \"clear user sessions\","
+    },
+    {
+     "index": 4,
+     "title": "2.1.0.md line 6",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/release_notes/2.1.0.md#L6",
+     "path": "okta/release_notes/2.1.0.md",
+     "kind": "readme",
+     "platform": "Splunk SOAR",
+     "lines": [
+      6,
+      6
+     ],
+     "snippet": "* Added a new action 'clear user sessions'"
+    },
+    {
+     "index": 5,
+     "title": "okta.json line 1275",
+     "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1275",
+     "path": "okta/okta.json",
+     "kind": "config",
+     "platform": "Splunk SOAR",
+     "lines": [
+      1275,
+      1275
+     ],
+     "snippet": "\"action\": \"reset password\","
+    }
+   ],
+   "blocks": [],
+   "grounding": "grounded",
+   "trace_id": "ar_000394",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 30390,
+    "output_tokens": 832,
+    "cost_usd": 0.027607,
+    "latency_ms": 23219
+   },
+   "created_at": "2026-12-27T09:29:31Z"
+  },
+  {
+   "id": "ans_000401",
+   "conversation_id": "conv_b12b4cb2e45c",
+   "question": "How many integrations are indexed in total?",
+   "scope": null,
+   "answer": "There are **719** distinct integrations indexed in total. I got this by counting distinct `integration_id` values in `v_integration_overview`. That count covers all platforms.",
+   "citations": [],
+   "blocks": [],
+   "grounding": "computed",
+   "trace_id": "ar_000401",
+   "usage": {
+    "llm_calls": 1,
+    "input_tokens": 13809,
+    "output_tokens": 162,
+    "cost_usd": 0.011099,
+    "latency_ms": 14641
+   },
+   "created_at": "2026-12-27T09:29:54Z"
+  }
+ ]
+}

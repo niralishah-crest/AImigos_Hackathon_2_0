@@ -322,16 +322,15 @@ questions:
   category: negation
   type: set
   question: Which integrations call /api/v1/logs but have no retry logic?
-  expected:
-  - Okta Single Sign-On (has_retry=1)
+  expected: none
   notes: 'No confirmed absence: Okta''s /api/v1/logs poller has retry (has_retry = 1, 3 retries). Expected: none.'
-  gold_sql: SELECT DISTINCT integration || ' (has_retry=' || COALESCE(has_retry, 'unknown') || ')' FROM v_use_case_endpoints
-    WHERE path_normalized = '/api/v1/logs'
+  gold_sql: SELECT DISTINCT integration FROM v_use_case_endpoints e JOIN api_endpoints a ON a.id = e.endpoint_id
+    WHERE e.path_normalized = '/api/v1/logs' AND a.has_retry = 0
 - id: Q37
   category: negation
   type: count
   question: How many indexed API endpoints have unknown retry behaviour?
-  expected: 73
+  expected: 75
   notes: Answer should say these are unknown, not confirmed absent.
   gold_sql: SELECT COUNT(*) FROM api_endpoints WHERE has_retry IS NULL
 - id: Q38

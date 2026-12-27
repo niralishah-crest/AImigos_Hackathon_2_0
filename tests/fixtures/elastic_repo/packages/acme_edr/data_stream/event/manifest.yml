@@ -1,0 +1,7 @@
+title: Acme EDR events
+type: logs
+streams:
+  - input: cel
+    template_path: cel.yml.hbs
+    title: Endpoint events
+    description: Collect process and network events from Acme EDR

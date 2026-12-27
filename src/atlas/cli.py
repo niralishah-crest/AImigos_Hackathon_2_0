@@ -9,6 +9,7 @@ from atlas.config import AtlasConfig, load_config
 from atlas.llm.client import LLMClient, LLMUnavailable, load_dotenv
 from atlas.pipeline.runner import IngestPipeline
 from atlas.store import repository
+from atlas.store.export import export_public_db
 
 STATS_QUERIES = {
     "integrations": "SELECT COUNT(*) FROM integrations",
@@ -69,6 +70,11 @@ def _build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
 
+    export = commands.add_parser(
+        "export-db", help="Write a gzipped copy without questions, answers and traces, for deployment"
+    )
+    export.add_argument("--out", type=Path, default=None, help="Defaults to <data-dir>/deploy/atlas.db.gz")
+
     commands.add_parser("stats", help="Show counts of indexed facts")
     return parser
 
@@ -120,6 +126,12 @@ def _collect_licences(config: AtlasConfig, connection: sqlite3.Connection, force
 
 def _ask(config: AtlasConfig, db_path: Path, question: str, as_json: bool) -> int:
     from atlas.agent.loop import Agent, AgentUnavailableError
+
+    connection = repository.connect(db_path)
+    try:
+        repository.init_schema(connection)
+    finally:
+        connection.close()
 
     try:
         answer = Agent(config, db_path).ask(question)
@@ -184,6 +196,11 @@ def main(argv: list[str] | None = None) -> int:
         from atlas.api.app import create_app
 
         uvicorn.run(create_app(config, db_path), host=args.host, port=args.port)
+        return 0
+    if args.command == "export-db":
+        target = args.out or args.data_dir / "deploy" / "atlas.db.gz"
+        checksum = export_public_db(db_path, target)
+        print(f"Wrote {target} ({target.stat().st_size:,} bytes)\nATLAS_DB_SHA256={checksum}")
         return 0
     if args.command == "ask":
         return _ask(config, db_path, args.question, args.json)

@@ -1,0 +1,13 @@
+commonfields:
+  id: SentinelOne
+  version: -1
+deprecated: true
+description: Deprecated. Use the SentinelOne V2 integration instead.
+display: SentinelOne (Deprecated)
+name: SentinelOne
+script:
+  commands:
+  - description: Gets threats.
+    name: so-get-threats
+  isfetch: true
+  type: javascript

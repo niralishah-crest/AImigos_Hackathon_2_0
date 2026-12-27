@@ -3,6 +3,7 @@
 import io
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -299,3 +300,19 @@ def test_agent_via_claude_code_not_logged_in(ingested) -> None:
     fake = FakeClaude([subprocess.CompletedProcess([], 1, "", "Not logged in · Please run /login")])
     with pytest.raises(AgentUnavailableError, match="not logged in"):
         Agent(config, db_path, runner=fake).ask("anything")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows refuses to delete a folder in use")
+def test_answer_survives_a_scratch_folder_that_cannot_be_deleted() -> None:
+    held = []
+
+    def runner(command, **kwargs):
+        held.append(open(Path(kwargs["cwd"]) / "held.txt", "w"))  # noqa: SIM115 - kept open on purpose
+        return subprocess.CompletedProcess(command, 0, cli_json("done"), "")
+
+    try:
+        result = run_claude(ClaudeCodeSettings(), model="m", system="s", prompt="p", runner=runner)
+    finally:
+        for file in held:
+            file.close()
+    assert result.text == "done"

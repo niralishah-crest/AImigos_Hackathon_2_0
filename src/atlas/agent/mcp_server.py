@@ -75,6 +75,7 @@ class McpToolServer:
     def call(self, name: str, arguments: dict) -> tuple[str, bool]:
         self.calls += 1
         started = time.monotonic()
+        started_at = time.time()
         before = set(self.tools.citations)
         if self.calls > self.max_tool_calls:
             text = (
@@ -93,6 +94,7 @@ class McpToolServer:
             "is_error": is_error,
             "row_count": row_count,
             "latency_ms": int((time.monotonic() - started) * 1000),
+            "started_at": started_at,
             "citations": minted,
         }
         with self.log_path.open("a", encoding="utf-8") as log:

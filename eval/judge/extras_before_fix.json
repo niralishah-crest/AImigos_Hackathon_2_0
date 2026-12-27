@@ -1,0 +1,474 @@
+{
+ "probes": {
+  "empty question": {
+   "http": 400,
+   "seconds": 0.0,
+   "response": {
+    "error": {
+     "code": "bad_request",
+     "message": "question must not be empty"
+    }
+   }
+  },
+  "missing question": {
+   "http": 400,
+   "seconds": 0.0,
+   "response": {
+    "error": {
+     "code": "bad_request",
+     "message": "question is required"
+    }
+   }
+  },
+  "2,001 characters": {
+   "http": 400,
+   "seconds": 0.0,
+   "response": {
+    "error": {
+     "code": "bad_request",
+     "message": "question: String should have at most 2000 characters"
+    }
+   }
+  },
+  "unknown platform": {
+   "http": 400,
+   "seconds": 0.0,
+   "response": {
+    "error": {
+     "code": "bad_request",
+     "message": "Unknown platform: QRadar. Indexed platforms: Cortex XSOAR, Datadog, Elastic Security, Microsoft Sentinel, Netskope Cloud Exchange, Splunk, Splunk SOAR"
+    }
+   }
+  },
+  "scope = Sentinel only": {
+   "http": 200,
+   "seconds": 18.0,
+   "response": {
+    "id": "ans_000092",
+    "conversation_id": "conv_c15a6c8b48c0",
+    "question": "How many integrations exist for Okta?",
+    "scope": {
+     "platforms": [
+      "Microsoft Sentinel"
+     ]
+    },
+    "answer": "There is **1** Okta integration on Microsoft Sentinel: \"Okta Single Sign-On\" [1]. This answer covers only Microsoft Sentinel, as you asked. I didn't count Okta integrations on other platforms.",
+    "citations": [
+     {
+      "index": 1,
+      "title": "Solution_Okta.json line 2",
+      "url": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/Okta%20Single%20Sign-On/Data/Solution_Okta.json#L2",
+      "path": "Solutions/Okta Single Sign-On/Data/Solution_Okta.json",
+      "kind": "config",
+      "platform": "Microsoft Sentinel",
+      "lines": [
+       2,
+       2
+      ],
+      "snippet": "\"Name\": \"Okta Single Sign-On\","
+     }
+    ],
+    "blocks": [],
+    "grounding": "grounded",
+    "trace_id": "ar_000092",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 22882,
+     "output_tokens": 362,
+     "cost_usd": 0.014282,
+     "latency_ms": 17905
+    },
+    "created_at": "2026-12-27T06:29:29Z"
+   }
+  }
+ },
+ "consistency": {
+  "E03": {
+   "http": 200,
+   "seconds": 18.5,
+   "response": {
+    "id": "ans_000093",
+    "conversation_id": "conv_9b7fa653b6f9",
+    "question": "How many integrations exist for Okta?",
+    "scope": null,
+    "answer": "There are **9 indexed integrations** for Okta, spread across 6 platforms:\n\n- Cortex XSOAR: 1. This is the Okta pack [1].\n- Elastic Security: 2. One of them is Okta Entity Analytics [2].\n- Microsoft Sentinel: 1. This is Okta Single Sign-On [3].\n- Netskope Cloud Exchange: 2 [4].\n- Splunk: 2. One of them is the Splunk Add-on for Okta Identity Cloud [5].\n- Splunk SOAR: 1 [6].\n\nThe citations are examples. I cited one integration per platform, not all 9.",
+    "citations": [
+     {
+      "index": 1,
+      "title": "pack_metadata.json line 2",
+      "url": "https://github.com/demisto/content/blob/91d07d640a8e65666e1a9439181938c70db06d72/Packs/Okta/pack_metadata.json#L2",
+      "path": "Packs/Okta/pack_metadata.json",
+      "kind": "config",
+      "platform": "Cortex XSOAR",
+      "lines": [
+       2,
+       2
+      ],
+      "snippet": "\"name\": \"Okta\","
+     },
+     {
+      "index": 2,
+      "title": "manifest.yml line 3",
+      "url": "https://github.com/elastic/integrations/blob/d7d6f39dfe611c2f7c63a0c95a96a8ae7fb9ae9f/packages/entityanalytics_okta/manifest.yml#L3",
+      "path": "packages/entityanalytics_okta/manifest.yml",
+      "kind": "config",
+      "platform": "Elastic Security",
+      "lines": [
+       3,
+       3
+      ],
+      "snippet": "title: Okta Entity Analytics"
+     },
+     {
+      "index": 3,
+      "title": "Solution_Okta.json line 2",
+      "url": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/Okta%20Single%20Sign-On/Data/Solution_Okta.json#L2",
+      "path": "Solutions/Okta Single Sign-On/Data/Solution_Okta.json",
+      "kind": "config",
+      "platform": "Microsoft Sentinel",
+      "lines": [
+       2,
+       2
+      ],
+      "snippet": "\"Name\": \"Okta Single Sign-On\","
+     },
+     {
+      "index": 4,
+      "title": "manifest.json line 2",
+      "url": "https://github.com/netskopeoss/ta_cloud_exchange_plugins/blob/42912df146e0f307b444245294981ba9131ee304/okta_cre/manifest.json#L2",
+      "path": "okta_cre/manifest.json",
+      "kind": "config",
+      "platform": "Netskope Cloud Exchange",
+      "lines": [
+       2,
+       2
+      ],
+      "snippet": "\"name\": \"Okta\","
+     },
+     {
+      "index": 5,
+      "title": "app.json line 11",
+      "url": "https://splunkbase.splunk.com/app/6553",
+      "path": "6553/app.json",
+      "kind": "config",
+      "platform": "Splunk",
+      "lines": [
+       11,
+       11
+      ],
+      "snippet": "\"title\": \"Splunk Add-on for Okta Identity Cloud\","
+     },
+     {
+      "index": 6,
+      "title": "okta.json line 11",
+      "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L11",
+      "path": "okta/okta.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       11,
+       11
+      ],
+      "snippet": "\"name\": \"Okta\","
+     }
+    ],
+    "blocks": [],
+    "grounding": "grounded",
+    "trace_id": "ar_000093",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 23524,
+     "output_tokens": 523,
+     "cost_usd": 0.017188,
+     "latency_ms": 18407
+    },
+    "created_at": "2026-12-27T06:29:29Z"
+   }
+  },
+  "E16": {
+   "http": 200,
+   "seconds": 21.0,
+   "response": {
+    "id": "ans_000094",
+    "conversation_id": "conv_21244c5596fc",
+    "question": "Which use cases are implemented by the Splunk SOAR integration of Okta?",
+    "scope": null,
+    "answer": "The Splunk SOAR Okta integration (integration 1412) implements 18 use cases, all actions in `okta.json`.\n\n**Mapped to specific taxonomy use cases:**\n- Notify user: send push notification [1]\n- Reset credentials: reset password [2]\n- Disable user: disable user [3]\n- Revoke sessions: clear user sessions [4]\n- Enrich user: list users, list user groups, get user, get group, get user groups\n\n**Generic response actions (`soar_action`):**\n- add group\n- set password\n- enable user\n- list providers\n- list roles\n- assign role\n- unassign role\n- add group user\n- remove group user\n\nI pulled citations only for the first four mapped actions above. The other rows come from the same integration's SQL results, and I didn't fetch evidence for them.",
+    "citations": [
+     {
+      "index": 1,
+      "title": "okta.json line 56",
+      "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L56",
+      "path": "okta/okta.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       56,
+       56
+      ],
+      "snippet": "\"action\": \"send push notification\","
+     },
+     {
+      "index": 2,
+      "title": "okta.json line 1275",
+      "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1275",
+      "path": "okta/okta.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       1275,
+       1275
+      ],
+      "snippet": "\"action\": \"reset password\","
+     },
+     {
+      "index": 3,
+      "title": "okta.json line 1871",
+      "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1871",
+      "path": "okta/okta.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       1871,
+       1871
+      ],
+      "snippet": "\"action\": \"disable user\","
+     },
+     {
+      "index": 4,
+      "title": "okta.json line 1949",
+      "url": "https://github.com/splunk-soar-connectors/okta/blob/HEAD/okta.json#L1949",
+      "path": "okta/okta.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       1949,
+       1949
+      ],
+      "snippet": "\"action\": \"clear user sessions\","
+     }
+    ],
+    "blocks": [],
+    "grounding": "grounded",
+    "trace_id": "ar_000094",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 24420,
+     "output_tokens": 589,
+     "cost_usd": 0.018745,
+     "latency_ms": 20969
+    },
+    "created_at": "2026-12-27T06:29:47Z"
+   }
+  },
+  "M06": {
+   "http": 200,
+   "seconds": 18.6,
+   "response": {
+    "id": "ans_000095",
+    "conversation_id": "conv_331cfc7177f4",
+    "question": "Which SOAR platforms support \"isolate host\" for SentinelOne?",
+    "scope": null,
+    "answer": "Only one SOAR platform in the index supports \"isolate host\" for SentinelOne: **Splunk SOAR**.\n\nIts SentinelOne integration (integration_id 1413) maps two use cases to the `isolate_host` taxonomy:\n- `quarantine device` [1][2]\n- `mitigate threat` [3]\n\nI searched the SOAR platforms in the index: Cortex XSOAR, Netskope Cloud Exchange and Splunk SOAR. Only Splunk SOAR has a SentinelOne isolate-host use case. Cortex XSOAR and Netskope Cloud Exchange have none.",
+    "citations": [
+     {
+      "index": 1,
+      "title": "sentinelone.json line 233",
+      "url": "https://github.com/splunk-soar-connectors/sentinelone/blob/HEAD/sentinelone.json#L233",
+      "path": "sentinelone/sentinelone.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       233,
+       233
+      ],
+      "snippet": "\"action\": \"quarantine device\","
+     },
+     {
+      "index": 2,
+      "title": "2.2.6.md line 7",
+      "url": "https://github.com/splunk-soar-connectors/sentinelone/blob/HEAD/release_notes/2.2.6.md#L7",
+      "path": "sentinelone/release_notes/2.2.6.md",
+      "kind": "readme",
+      "platform": "Splunk SOAR",
+      "lines": [
+       7,
+       7
+      ],
+      "snippet": "* Quarantine device"
+     },
+     {
+      "index": 3,
+      "title": "sentinelone.json line 379",
+      "url": "https://github.com/splunk-soar-connectors/sentinelone/blob/HEAD/sentinelone.json#L379",
+      "path": "sentinelone/sentinelone.json",
+      "kind": "config",
+      "platform": "Splunk SOAR",
+      "lines": [
+       379,
+       379
+      ],
+      "snippet": "\"action\": \"mitigate threat\","
+     }
+    ],
+    "blocks": [],
+    "grounding": "grounded",
+    "trace_id": "ar_000095",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 23489,
+     "output_tokens": 532,
+     "cost_usd": 0.016359,
+     "latency_ms": 18546
+    },
+    "created_at": "2026-12-27T06:29:48Z"
+   }
+  },
+  "H01": {
+   "http": 200,
+   "seconds": 19.6,
+   "response": {
+    "id": "ans_000096",
+    "conversation_id": "conv_805e1c65bd43",
+    "question": "Which platforms implement CrowdStrike alert ingestion, and with which APIs?",
+    "scope": null,
+    "answer": "Four platforms implement CrowdStrike Falcon alert ingestion (`ingest_alerts`): Cortex XSOAR, Elastic Security, Microsoft Sentinel and Splunk. These are the integrations and endpoints the indexed data lists. I didn't fetch citation ids for these rows, so none are cited.\n\n- **Cortex XSOAR** (integration \"CrowdStrike Falcon\") calls `api.crowdstrike.com` at these paths:\n  - `GET /alerts/queries/alerts/v2` and `POST /alerts/entities/alerts/v2`\n  - `GET /cases/queries/cases/v1` and `POST /cases/entities/cases/v2`\n  - `GET /recon/queries/notifications/v1` and `GET /recon/entities/notifications-detailed/v1`\n  - `GET /detects/queries/iom/v2` and `GET /detects/entities/iom/v2`\n  - `GET /container-security/combined/container-alerts/v1`\n- **Elastic Security** (integration \"CrowdStrike\") calls `POST /alerts/combined/alerts/v1` on `api.crowdstrike.com`.\n- **Microsoft Sentinel** (integration \"CrowdStrike Falcon Endpoint Protection\") calls `GET /alerts/queries/alerts/v2` and `GET /cases/queries/cases/v1`. No host is recorded for these.\n- **Splunk** has five add-ons tagged for alert ingestion, but no API endpoints are recorded for any of them:\n  - Falcon Event Streams\n  - Falcon Devices\n  - Scheduled Search\n  - Falcon FileVantage\n  - Falcon Detections\n\nSplunk SOAR, Netskope Cloud Exchange and Datadog have no CrowdStrike alert-ingestion use case in the indexed data.",
+    "citations": [],
+    "blocks": [],
+    "grounding": "not_found",
+    "trace_id": "ar_000096",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 18771,
+     "output_tokens": 874,
+     "cost_usd": 0.021146,
+     "latency_ms": 19484
+    },
+    "created_at": "2026-12-27T06:30:06Z"
+   }
+  },
+  "H02": {
+   "http": 200,
+   "seconds": 21.7,
+   "response": {
+    "id": "ans_000097",
+    "conversation_id": "conv_21f36f8845db",
+    "question": "How does Splunk's integration map Okta's actor.id compared with Sentinel's?",
+    "scope": null,
+    "answer": "I can't compare them, because the indexed sources only document the Sentinel side.\n\n- **Sentinel:** the Okta Single Sign-On integration maps `actor.id` to `OriginalUserId`. It applies a `tostring` transform in a DCR transform that feeds the `Custom-OktaV2_CL` table [1].\n- **Splunk:** I found no field mappings for Okta on Splunk, and none that mention `actor`. The indexed Okta field mappings cover only Cortex XSOAR, Elastic Security, Microsoft Sentinel and Netskope Cloud Exchange. This is \"Not documented in the indexed sources\" for Splunk. It doesn't show that Splunk lacks such a mapping, only that none was extracted.",
+    "citations": [
+     {
+      "index": 1,
+      "title": "azuredeploy_Okta_native_poller_connector_v2.json line 1999",
+      "url": "https://github.com/Azure/Azure-Sentinel/blob/930df48470584d6400b46e63734f06ed34ae4021/Solutions/Okta%20Single%20Sign-On/Data%20Connectors/OktaNativePollerConnectorV2/azuredeploy_Okta_native_poller_connector_v2.json#L1999",
+      "path": "Solutions/Okta Single Sign-On/Data Connectors/OktaNativePollerConnectorV2/azuredeploy_Okta_native_poller_connector_v2.json",
+      "kind": "config",
+      "platform": "Microsoft Sentinel",
+      "lines": [
+       1999,
+       1999
+      ],
+      "snippet": "\"transformKql\": \"let OktaASIMSev = parse_json('{\\\"DEBUG\\\": \\\"Informational\\\",\\\"INFO\\\": \\\"Informational\\\",\\\"WARN\\\": \\\"Medium\\\", \\\"ERROR\\\": \\\"High\\\"}');\\nlet OktaASIMEventResult = parse_json('{\\\"SUCCESS\\\": \\\"Success\\\",\\\"ALLOW\\\": \\\"Success\\\",\\\"DENY\\\": \\\"Failure\\\", \\\"SKIPPED\\\": \\\"Failure\\\",\\\"FAILURE\\\": \\\"Failure\\\",\\\"CHALLENGE\\\": \\\"Partial\\\", \\\"UNKNOWN\\\": \\\"NA\\\"}');\\nlet OktaDvcAction = parse_json('{\\\"SUCCESS\\\": \\\"\\\",\\\"ALLOW\\\": \\\"Allow\\\",\\\"DENY\\\": \\\"Deny\\\", \\\"SKIPPED\\\": \\\"Drop\\\",\\\"FAILURE\\\": \\\"\\\",\\\"C"
+     }
+    ],
+    "blocks": [],
+    "grounding": "partial",
+    "trace_id": "ar_000097",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 30061,
+     "output_tokens": 860,
+     "cost_usd": 0.022549,
+     "latency_ms": 21530
+    },
+    "created_at": "2026-12-27T06:30:08Z"
+   }
+  },
+  "H03": {
+   "http": 200,
+   "seconds": 22.4,
+   "response": {
+    "id": "ans_000098",
+    "conversation_id": "conv_465a325c4a2b",
+    "question": "Which integrations call /api/v1/logs but have no retry logic?",
+    "scope": null,
+    "answer": "Two integrations call `/api/v1/logs` without confirmed retry logic. Both are Okta integrations:\n\n- **Okta on Cortex XSOAR** (integration_id 1394). The code sets `LOGS_ENDPOINT = \"/api/v1/logs\"` and uses it in a request [1][2].\n- **Okta on Elastic Security** (integration_id 1429). Its `httpjson` stream template sets `request.url` [3].\n\nFor both, `has_retry` is NULL, meaning unknown. Retry is not confirmed absent (0). No integration with a confirmed absence of retry matched this endpoint.",
+    "citations": [
+     {
+      "index": 1,
+      "title": "OktaEventCollector.py line 52",
+      "url": "https://github.com/demisto/content/blob/91d07d640a8e65666e1a9439181938c70db06d72/Packs/Okta/Integrations/OktaEventCollector/OktaEventCollector.py#L52",
+      "path": "Packs/Okta/Integrations/OktaEventCollector/OktaEventCollector.py",
+      "kind": "code",
+      "platform": "Cortex XSOAR",
+      "lines": [
+       52,
+       52
+      ],
+      "snippet": "LOGS_ENDPOINT = \"/api/v1/logs\""
+     },
+     {
+      "index": 2,
+      "title": "OktaEventCollector.py line 312",
+      "url": "https://github.com/demisto/content/blob/91d07d640a8e65666e1a9439181938c70db06d72/Packs/Okta/Integrations/OktaEventCollector/OktaEventCollector.py#L312",
+      "path": "Packs/Okta/Integrations/OktaEventCollector/OktaEventCollector.py",
+      "kind": "code",
+      "platform": "Cortex XSOAR",
+      "lines": [
+       312,
+       312
+      ],
+      "snippet": "url_suffix=Config.LOGS_ENDPOINT,"
+     },
+     {
+      "index": 3,
+      "title": "httpjson.yml.hbs line 11",
+      "url": "https://github.com/elastic/integrations/blob/d7d6f39dfe611c2f7c63a0c95a96a8ae7fb9ae9f/packages/okta/data_stream/system/agent/stream/httpjson.yml.hbs#L11",
+      "path": "packages/okta/data_stream/system/agent/stream/httpjson.yml.hbs",
+      "kind": "config",
+      "platform": "Elastic Security",
+      "lines": [
+       11,
+       11
+      ],
+      "snippet": "request.url: {{url}}"
+     }
+    ],
+    "blocks": [],
+    "grounding": "grounded",
+    "trace_id": "ar_000098",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 17644,
+     "output_tokens": 490,
+     "cost_usd": 0.014471,
+     "latency_ms": 22280
+    },
+    "created_at": "2026-12-27T06:30:26Z"
+   }
+  },
+  "H04": {
+   "http": 200,
+   "seconds": 22.3,
+   "response": {
+    "id": "ans_000099",
+    "conversation_id": "conv_669fc1b8e55f",
+    "question": "What are the coverage gaps, meaning products with SIEM integrations but no SOAR actions?",
+    "scope": null,
+    "answer": "**359 of the 471 products with SIEM use cases have no SOAR use cases at all.** That is about 76%. This comes from `v_coverage`, summing SIEM and SOAR use-case counts per product across platforms.\n\nThe query returned only the first 200 rows, ordered by SIEM use-case count. The other 159 products are smaller, with 3 or fewer SIEM use cases each, and I haven't listed them.\n\nThe largest gaps by SIEM use-case count (each has 0 SOAR):\n- Microsoft Defender XDR (432)\n- BloodHound Enterprise (109)\n- Amazon Web Services (105)\n- Pathlock_TDnR (78)\n- Windows Security Events (75)\n- Tailscale (CCF) (70)\n- Threat Intelligence (NEW) (64) and Threat Intelligence (63)\n- Hybrid Attack - Cloud & Identity (55)\n- NetcraftIntegrationGateway (54)\n- GoogleWorkspaceReports (46)\n- AIShield AI Security Monitoring (43)\n- Microsoft 365 (40)\n\nOther gaps are security tools where response actions would be natural:\n- Cisco Duo (25)\n- Cisco Secure Endpoint (25)\n- CyberArkEPM (25)\n- Palo Alto Cortex XDR (9)\n- Sophos Endpoint Protection (6)\n- Trend Micro Apex One (22)\n\nI didn't fetch citations for these figures, so they have no citation IDs.",
+    "citations": [],
+    "blocks": [],
+    "grounding": "not_found",
+    "trace_id": "ar_000099",
+    "usage": {
+     "llm_calls": 1,
+     "input_tokens": 25788,
+     "output_tokens": 948,
+     "cost_usd": 0.029645,
+     "latency_ms": 22265
+    },
+    "created_at": "2026-12-27T06:30:30Z"
+   }
+  }
+ }
+}

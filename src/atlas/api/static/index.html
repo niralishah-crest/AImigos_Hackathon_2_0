@@ -97,19 +97,19 @@ function esc(text) {
 }
 
 function renderAnswer(text, citations) {
-  const byId = Object.fromEntries(citations.map((c) => [c.id, c]));
-  return esc(text).replace(/\[([EDVW]\d+)\]/g, (whole, id) => {
-    const c = byId[id];
+  const byIndex = Object.fromEntries(citations.map((c) => [c.index, c]));
+  return esc(text).replace(/\[(\d+)\]/g, (whole, n) => {
+    const c = byIndex[n];
     if (!c) return whole;
     const href = c.url ? esc(c.url) : "#";
-    return `<a class="cite" href="${href}" target="_blank" rel="noopener" title="${esc(c.quote || c.title)}">${id}</a>`;
+    return `<a class="cite" href="${href}" target="_blank" rel="noopener" title="${esc(c.snippet || c.title)}">${n}</a>`;
   });
 }
 
 async function loadCoverage() {
   try {
     const res = await fetch("/health");
-    if (!res.ok) throw new Error((await res.json()).detail);
+    if (!res.ok) throw new Error((await res.json()).error?.message || res.statusText);
     const h = await res.json();
     const cats = Object.entries(h.use_cases_by_category).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(" &middot; ");
     const commits = h.sources.map((s) => `${esc(s.platform)} @ <b>${esc((s.commit_sha || "local").slice(0, 7))}</b>`).join(", ");
@@ -133,6 +133,8 @@ function renderTrace(t) {
   return `<div class="meta">Trace ${esc(t.trace_id)} &middot; ${t.tool_calls} tool calls &middot; $${(t.cost_usd || 0).toFixed(4)}</div>${steps}<div class="step"><b>LLM calls</b><br>${calls}</div>`;
 }
 
+let conversationId = null;
+
 async function ask(question) {
   $("empty")?.remove();
   const box = document.createElement("div");
@@ -142,16 +144,17 @@ async function ask(question) {
   box.scrollIntoView({behavior: "smooth"});
   $("send").disabled = true;
   try {
-    const res = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({query: question})});
+    const res = await fetch("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, conversation_id: conversationId})});
     const body = await res.json();
-    if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail));
+    if (!res.ok) throw new Error(body.error ? body.error.message : `${res.status} ${res.statusText}`);
+    conversationId = body.conversation_id;
     const sources = body.citations.map((c) =>
-      `<li><a href="${esc(c.url || "#")}" target="_blank" rel="noopener">${esc(c.id)}</a> ${esc(c.title)}` +
-      (c.file_path ? ` <code>${esc(c.file_path)}</code>` : "") + `</li>`).join("");
+      `<li><a href="${esc(c.url || "#")}" target="_blank" rel="noopener">[${c.index}]</a> ${esc(c.title)}` +
+      (c.path ? ` <code>${esc(c.path)}</code>` : "") + `</li>`).join("");
     const u = body.usage;
     box.querySelector(".a").innerHTML = renderAnswer(body.answer, body.citations) +
       (sources ? `<ul class="sources">${sources}</ul>` : "") +
-      `<div class="meta"><span>${u.tool_calls} tool calls</span><span>${u.tokens_in} in / ${u.tokens_out} out tokens</span>` +
+      `<div class="meta"><span>${u.llm_calls} LLM calls</span><span>${u.input_tokens} in / ${u.output_tokens} out tokens</span>` +
       `<span>$${u.cost_usd.toFixed(4)}</span><span>${(u.latency_ms / 1000).toFixed(1)} s</span>` +
       `<a data-trace="${esc(body.trace_id)}">Why this answer?</a></div><div class="trace"></div>`;
   } catch (err) {

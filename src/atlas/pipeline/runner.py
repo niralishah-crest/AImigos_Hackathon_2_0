@@ -39,13 +39,16 @@ class IngestPipeline:
         )
         self.normalisation_fingerprint = hashlib.sha256(normalisation_config.encode()).hexdigest()[:16]
 
-    def run(self, source_names: list[str] | None = None, force: bool = False) -> RunReport:
+    def run(
+        self, source_names: list[str] | None = None, force: bool = False, run_id: int | None = None
+    ) -> RunReport:
+        """Index the sources. Pass `run_id` to continue a run row created earlier (the API does this)."""
         sources = [self.config.source(name) for name in source_names] if source_names else self.config.sources
         repository.init_schema(self.connection)
         repository.sync_reference_data(self.connection, self.config.use_cases.taxonomy, self.config.products)
 
         report = RunReport(
-            repository.start_run(self.connection, "ingest", [source.name for source in sources])
+            run_id or repository.start_run(self.connection, "ingest", [source.name for source in sources])
         )
         status = "ok"
         try:
@@ -66,7 +69,7 @@ class IngestPipeline:
         parser = get_parser(source.parser)
         acquired = acquire(source, self.config.data_dir / "raw")
         source_id = repository.upsert_source(self.connection, source, acquired.commit_sha)
-        linker = repository.EvidenceLinker(source.web_url, acquired.commit_sha)
+        linker = repository.make_linker(source, acquired.commit_sha)
         stored_hashes = repository.stored_unit_hashes(self.connection, source_id)
 
         fingerprint = f"{parser.name}@{parser.version}|{self.normalisation_fingerprint}"
@@ -104,6 +107,8 @@ class IngestPipeline:
                 linker=linker,
             )
             report.counters["units_changed"] += 1
+            if unit.path not in stored_hashes:
+                report.counters["units_new"] += 1  # also counted in units_changed
             report.counters["gaps"] += len(parsed.gaps)
             logger.info(
                 "[%s] indexed %s (%d use cases, %d endpoints, %d mappings)",

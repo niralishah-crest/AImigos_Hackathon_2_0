@@ -1,0 +1,25 @@
+{
+    "description": "",
+    "feed": false,
+    "id": "SentinelOne - Incoming Mapper",
+    "mapping": {
+        "SentinelOne Incident": {
+            "dontMapEventToLabels": false,
+            "internalMapping": {
+                "Threat Name": {
+                    "simple": "threatInfo.threatName"
+                },
+                "Agent ID": {
+                    "complex": {
+                        "accessor": "agentId",
+                        "root": "agentRealtimeInfo",
+                        "transformers": []
+                    }
+                }
+            }
+        }
+    },
+    "name": "SentinelOne - Incoming Mapper",
+    "type": "mapping-incoming",
+    "version": -1
+}

@@ -36,6 +36,9 @@ def test_split_endpoint(raw: str, host: str | None, path: str) -> None:
         ("CrowdStrike Falcon Endpoint Protection", "CrowdStrike Falcon", "exact"),
         ("CrowdStrike Falcon Data Replicator", "CrowdStrike Falcon", "contains"),
         ("CrowdStrike", "CrowdStrike Falcon", "exact"),
+        ("CrowdStrikeFalcon Intel", "CrowdStrike Falcon", "contains"),
+        # FalconForce's detection pack, not a CrowdStrike product.
+        ("FalconFriday", "FalconFriday", "unresolved"),
         ("SentinelOne Singularity", "SentinelOne", "exact"),
         ("Sentinal One", "SentinelOne", "fuzzy"),
         ("CofenseTriage", "Cofense Triage", "exact"),
@@ -100,9 +103,45 @@ def test_auth_type_normalisation(raw: str | None, canonical: str | None) -> None
     [
         ("Contain host - Acme", "isolate_host"),
         ("Network containment of a device", "isolate_host"),
+        ("sentinelone-disconnect-agent Disconnects agents from the network.", "isolate_host"),
+        ("quarantine device", "isolate_host"),
+        ("Isolate/Remediate Hosts", "isolate_host"),
+        ("Contain and isolate a workload", "isolate_host"),
+        ("Automates response actions - machine isolation and tagging", "isolate_host"),
+        ("report-ignore: report and all contained IOCs will not match future events", "soar_action"),
+        ("Retrieves attachments; for reported mails that contain attachments", "soar_action"),
+        ("list files: List all quarantined files", "soar_action"),
+        ("Mitigate threats such as kill, quarantine or remediate", "soar_action"),
+        ("Walks through the stages containment, investigation and prevention", "soar_action"),
+        ("Fields that contain host details", "soar_action"),
+        ("disconnect: Disconnect a private session", "soar_action"),
+        ("ban hash", "block_hash"),
+        ("Banned file hashes are added to the policy", "block_hash"),
+        ("Bank file export", "soar_action"),
+        # Undoing the isolation is a different action.
+        ("unquarantine device", "soar_action"),
+        ("lift-host-containment Lifts containment on the host", "soar_action"),
+        ("Release a machine from isolation", "soar_action"),
         ("FileScan Blob Enrichment reads files from a storage container", "enrich_indicator"),
         ("List permissions: the response contains the permission list", "soar_action"),
     ],
 )
-def test_isolate_host_ignores_container_and_contains(atlas_config: AtlasConfig, text: str, expected: str) -> None:
+def test_isolate_host_ignores_container_and_contains(
+    atlas_config: AtlasConfig, text: str, expected: str
+) -> None:
     assert UseCaseClassifier(atlas_config.use_cases).classify("playbook", text, None) == expected
+
+
+@pytest.mark.parametrize(
+    ("raw_name", "expected", "method"),
+    [
+        ("CrowdStrikeFalcon", "CrowdStrike Falcon", "contains"),
+        ("CorelightZeek", "Corelight", "contains"),
+        ("CarbonBlackDefense", "VMware Carbon Black Cloud", "contains"),
+        ("sentinel_one", "SentinelOne", "exact"),
+        ("Oktapus", "Oktapus", "unresolved"),
+    ],
+)
+def test_names_written_without_spaces_resolve(atlas_config: AtlasConfig, raw_name, expected, method) -> None:
+    match = ProductResolver(atlas_config.products).resolve(raw_name)
+    assert (match.canonical_name, match.method) == (expected, method)

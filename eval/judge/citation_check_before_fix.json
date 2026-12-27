@@ -1,0 +1,220 @@
+{
+ "total": {
+  "quote at cited line": 249,
+  "quote in file": 9,
+  "quote not in file": 2
+ },
+ "by_question": {
+  "E04": {
+   "quote at cited line": 2
+  },
+  "E06": {
+   "quote at cited line": 1
+  },
+  "E01": {
+   "quote at cited line": 2
+  },
+  "E05": {
+   "quote at cited line": 2
+  },
+  "E03": {
+   "quote at cited line": 3
+  },
+  "E08": {
+   "quote at cited line": 1
+  },
+  "E07": {
+   "quote at cited line": 1
+  },
+  "E02": {
+   "quote at cited line": 7
+  },
+  "E13": {
+   "quote at cited line": 1
+  },
+  "E11": {
+   "quote at cited line": 1
+  },
+  "E12": {
+   "quote at cited line": 1
+  },
+  "E10": {
+   "quote at cited line": 2
+  },
+  "E09": {
+   "quote at cited line": 9
+  },
+  "E14": {
+   "quote at cited line": 1
+  },
+  "E15": {
+   "quote at cited line": 2
+  },
+  "E17": {
+   "quote at cited line": 2
+  },
+  "E20": {
+   "quote in file": 2
+  },
+  "E18": {
+   "quote at cited line": 1
+  },
+  "E21": {
+   "quote at cited line": 3,
+   "quote not in file": 1
+  },
+  "E16": {
+   "quote at cited line": 4
+  },
+  "E22": {
+   "quote at cited line": 2
+  },
+  "E24": {},
+  "E19": {
+   "quote at cited line": 1
+  },
+  "E23": {
+   "quote in file": 1,
+   "quote not in file": 1
+  },
+  "E25": {
+   "quote at cited line": 1
+  },
+  "M01": {},
+  "M02": {
+   "quote at cited line": 6
+  },
+  "M03": {
+   "quote at cited line": 7
+  },
+  "M04": {
+   "quote at cited line": 3
+  },
+  "M05": {
+   "quote at cited line": 4
+  },
+  "M06": {
+   "quote at cited line": 3
+  },
+  "M07": {
+   "quote at cited line": 5
+  },
+  "M08": {
+   "quote at cited line": 5
+  },
+  "M09": {
+   "quote at cited line": 5
+  },
+  "M10": {
+   "quote at cited line": 3
+  },
+  "M11": {
+   "quote at cited line": 4
+  },
+  "M12": {
+   "quote at cited line": 2
+  },
+  "M13": {
+   "quote at cited line": 2
+  },
+  "M14": {
+   "quote at cited line": 5
+  },
+  "M16": {
+   "quote at cited line": 2
+  },
+  "M15": {
+   "quote at cited line": 3
+  },
+  "M17": {},
+  "M18": {},
+  "M20": {
+   "quote at cited line": 2
+  },
+  "M19": {
+   "quote at cited line": 5
+  },
+  "M21": {
+   "quote in file": 5
+  },
+  "M22": {},
+  "M23": {
+   "quote at cited line": 1
+  },
+  "M24": {
+   "quote at cited line": 7
+  },
+  "H02": {
+   "quote at cited line": 1
+  },
+  "M25": {
+   "quote at cited line": 4
+  },
+  "H01": {
+   "quote at cited line": 6
+  },
+  "H03": {
+   "quote at cited line": 3
+  },
+  "H04": {},
+  "H05": {
+   "quote at cited line": 2
+  },
+  "H06": {
+   "quote at cited line": 7
+  },
+  "H07": {
+   "quote at cited line": 4
+  },
+  "H08": {
+   "quote at cited line": 3
+  },
+  "H09": {
+   "quote at cited line": 11
+  },
+  "H10": {
+   "quote at cited line": 2
+  },
+  "H11": {
+   "quote at cited line": 5
+  },
+  "H12": {
+   "quote at cited line": 15
+  },
+  "H13": {
+   "quote at cited line": 8
+  },
+  "H14": {
+   "quote at cited line": 3
+  },
+  "H16": {
+   "quote at cited line": 9
+  },
+  "H15": {
+   "quote at cited line": 8
+  },
+  "H17": {
+   "quote at cited line": 6
+  },
+  "H18": {},
+  "H19": {
+   "quote at cited line": 7
+  },
+  "H22": {
+   "quote at cited line": 5
+  },
+  "H20": {
+   "quote at cited line": 2
+  },
+  "H21": {
+   "quote in file": 1
+  },
+  "H23": {},
+  "H24": {
+   "quote at cited line": 4
+  },
+  "H25": {
+   "quote at cited line": 10
+  }
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "CrowdStrike",
+  "id": "crowdstrike",
+  "version": "2.3.0",
+  "description": "This plugin is used to pull and share IoCs of the type SHA256, MD5, Domain, IPv4 and IPv6 from/to IOC Management page of CrowdStrike Falcon.",
+  "patch_supported": true,
+  "push_supported": true,
+  "module": "CTE",
+  "configuration": [
+    {"label": "Base URL", "key": "base_url", "type": "choice", "choices": [{"key": "Commercial cloud", "value": "https://api.crowdstrike.com"}]},
+    {"label": "Client ID", "key": "client_id", "type": "text"},
+    {"label": "Client Secret", "key": "client_secret", "type": "password"},
+    {"label": "Indicator Source Page", "key": "indicator_source_page", "type": "multichoice",
+     "choices": [{"key": "IOC Management", "value": "ioc_management"}, {"key": "Endpoint Detection", "value": "endpoint_detection"}]}
+  ]
+}

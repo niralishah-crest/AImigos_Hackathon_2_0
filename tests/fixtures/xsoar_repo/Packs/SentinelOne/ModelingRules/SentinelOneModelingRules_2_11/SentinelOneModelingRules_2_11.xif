@@ -1,0 +1,15 @@
+[MODEL: dataset=sentinelone_xdr_raw]
+filter eventType = "Activity"
+| alter
+    data_ipAddress = json_extract_scalar(data, "$.ipAddress"),
+    data_osType = json_extract_scalar(data, "$.osType")
+
+| alter
+    xdm.event.type = eventType,
+    xdm.source.user.identifier = accountId,
+    xdm.source.user.username = coalesce(
+                                       json_extract_scalar(data, "$.byUser"),
+                                       json_extract_scalar(data, "$.lastLoggedInUserName")),
+    xdm.source.ipv4 = data_ipAddress,
+    xdm.source.host.os_family = if(data_osType = "windows", XDM_CONST.OS_FAMILY_WINDOWS, to_string(data_osType)),
+    xdm.event.id = to_string(id);

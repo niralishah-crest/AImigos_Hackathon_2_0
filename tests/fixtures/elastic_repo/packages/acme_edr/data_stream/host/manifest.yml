@@ -1,0 +1,7 @@
+title: Hosts
+type: logs
+streams:
+  - input: cel
+    template_path: cel.yml.hbs
+    title: Host inventory
+    description: Collect host inventory from Acme EDR

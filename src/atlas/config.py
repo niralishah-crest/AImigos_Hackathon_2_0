@@ -12,25 +12,53 @@ class SourceConfig(BaseModel):
     name: str
     platform: str
     platform_category: Category
-    type: Literal["git", "local"] = "git"
-    repo: str = Field(description="Git URL for type=git, directory path for type=local")
+    type: Literal["git", "git_multi", "splunkbase", "local"] = "git"
+    repo: str = Field(
+        description="Git URL (git), owner URL such as https://github.com/org (git_multi), "
+        "API base URL (splunkbase) or directory path (local)"
+    )
     branch: str = "main"
     units_root: str = "."
     parser: str
     include: list[str] = Field(default_factory=list)
     exclude_globs: list[str] = Field(default_factory=list)
+    sparse_cone: bool = Field(
+        default=False,
+        description="git: check out whole unit folders in cone mode with a sparse index, so paths elsewhere in "
+        "the repository are never expanded (needed when they are invalid on Windows); exclude_globs then "
+        "only apply to hashing and parsing",
+    )
+    repos: list[str] = Field(
+        default_factory=list, description="git_multi: repositories under `repo`, one integration unit each"
+    )
+    queries: list[str] = Field(
+        default_factory=list, description="splunkbase: search terms; each matching app becomes one unit"
+    )
+    app_types: list[str] = Field(
+        default_factory=lambda: ["addon"], description="splunkbase: app types to keep"
+    )
 
     @property
     def web_url(self) -> str | None:
-        if self.type != "git":
-            return None
-        return self.repo.removesuffix(".git")
+        """URL prefix every citation link of this source starts with (None when there is none)."""
+        if self.type == "git":
+            return self.repo.removesuffix(".git")
+        if self.type == "git_multi":
+            return self.repo.rstrip("/")
+        if self.type == "splunkbase":
+            return SPLUNKBASE_WEB
+        return None
+
+
+SPLUNKBASE_WEB = "https://splunkbase.splunk.com"
 
 
 class ProductConfig(BaseModel):
     name: str
     vendor: str | None = None
     aliases: list[str] = Field(default_factory=list)
+    # Aliases too generic to look for inside a longer name ("falcon" is also in "FalconFriday").
+    exact_only: list[str] = Field(default_factory=list)
 
 
 class TaxonomyEntry(BaseModel):
@@ -160,6 +188,12 @@ class VendorDocsConfig(BaseModel):
     vendor_docs: list[VendorDocSource] = Field(default_factory=list)
 
 
+class SampleQuestionGroup(BaseModel):
+    id: str
+    label: str
+    questions: list[str]
+
+
 class AtlasConfig(BaseModel):
     sources: list[SourceConfig]
     products: list[ProductConfig]
@@ -168,6 +202,7 @@ class AtlasConfig(BaseModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     priority: PriorityConfig = Field(default_factory=PriorityConfig)
     vendor_docs: VendorDocsConfig = Field(default_factory=VendorDocsConfig)
+    sample_questions: list[SampleQuestionGroup] = Field(default_factory=list)
 
     def source(self, name: str) -> SourceConfig:
         for source in self.sources:
@@ -192,4 +227,5 @@ def load_config(config_dir: Path, data_dir: Path) -> AtlasConfig:
         llm=_read_yaml(config_dir / "llm.yaml", optional=True),
         priority=_read_yaml(config_dir / "priority.yaml", optional=True),
         vendor_docs=_read_yaml(config_dir / "vendor_docs.yaml", optional=True),
+        sample_questions=_read_yaml(config_dir / "sample_questions.yaml", optional=True).get("groups", []),
     )

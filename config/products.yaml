@@ -9,6 +9,7 @@ products:
   - name: CrowdStrike Falcon
     vendor: CrowdStrike
     aliases: [crowdstrike, falcon, crowdstrike falcon, crowdstrike falcon endpoint protection, falcon insight]
+    exact_only: [falcon]  # FalconFriday is a FalconForce detection pack, not CrowdStrike
   - name: SentinelOne
     vendor: SentinelOne
     aliases: [sentinelone, sentinel one, sentinelone singularity]
@@ -90,4 +91,4 @@ products:
     aliases: [tenable ie, tenable ad, tenable.ad, tenablead, tenable identity exposure]
   - name: VMware Carbon Black Cloud
     vendor: VMware
-    aliases: [carbon black, carbon black cloud, vmware carbon black, vmware carbon black cloud, cb cloud]
+    aliases: [carbon black, carbon black cloud, vmware carbon black, vmware carbon black cloud, cb cloud, carbon black defense, carbon black endpoint standard, carbon black enterprise edr, carbonblack]

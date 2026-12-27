@@ -1,0 +1,40 @@
+format_version: "3.0.0"
+name: acme_edr
+title: Acme EDR
+version: "1.2.0"
+description: Collect alerts and events from Acme EDR with Elastic Agent.
+type: integration
+categories: [security, edr_xdr]
+conditions:
+  kibana:
+    version: "^8.13.0 || ^9.0.0"
+  elastic:
+    subscription: enterprise
+policy_templates:
+  - name: acme_edr
+    title: Acme EDR logs
+    description: Collect logs from Acme EDR
+    inputs:
+      - type: httpjson
+        title: Collect Acme EDR alerts via API
+        description: Collecting alerts from the Acme EDR API.
+        vars:
+          - name: url
+            type: text
+            title: API URL
+            required: true
+            default: https://api.acme-edr.com
+          - name: api_url
+            type: text
+            title: Events API URL
+            required: true
+            default: https://events.acme.io
+      - type: cel
+        title: Collect Acme EDR events via API
+        description: Collecting events from the Acme EDR API.
+      - type: tcp
+        title: Collect Acme EDR syslog
+        description: Collecting syslog from Acme EDR.
+owner:
+  github: elastic/security-service-integrations
+  type: partner

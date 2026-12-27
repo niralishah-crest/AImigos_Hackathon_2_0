@@ -1,0 +1,71 @@
+{
+    "appid": "8650fa8a-fdb1-4563-9aad-53d8b6cfab6b",
+    "description": "This app supports various identity management actions on Okta",
+    "product_vendor": "Okta",
+    "publisher": "Splunk",
+    "name": "Okta",
+    "license": "Copyright (c) 2018-2026 Splunk Inc.",
+    "min_phantom_version": "8.6.0",
+    "product_name": "Okta",
+    "app_version": "3.0.0",
+    "type": "identity management",
+    "main_module": "okta_connector.py",
+    "configuration": {
+        "api_key": {
+            "description": "API token",
+            "data_type": "password",
+            "required": true,
+            "order": 1
+        },
+        "base_url": {
+            "description": "Your organization's url. Example: https://your-org.okta.com",
+            "data_type": "string",
+            "required": true,
+            "order": 0
+        }
+    },
+    "actions": [
+        {
+            "action": "test connectivity",
+            "description": "Validate the asset configuration for connectivity using supplied configuration",
+            "type": "test",
+            "identifier": "test_connectivity",
+            "parameters": {}
+        },
+        {
+            "action": "list users",
+            "description": "Get the list of users",
+            "verbose": "Limit parameter is used to provide total number of users to be fetched.",
+            "type": "investigate",
+            "identifier": "list_users",
+            "parameters": {},
+            "output": [
+                {
+                    "data_path": "action_result.status",
+                    "data_type": "string"
+                }
+            ]
+        },
+        {
+            "action": "disable user",
+            "description": "Disable the specified user",
+            "type": "contain",
+            "identifier": "disable_user",
+            "parameters": {}
+        },
+        {
+            "action": "clear user sessions",
+            "description": "Clear all the user sessions",
+            "type": "contain",
+            "identifier": "clear_user_sessions",
+            "parameters": {}
+        },
+        {
+            "action": "on poll",
+            "description": "Ingest system log events from Okta",
+            "type": "ingest",
+            "identifier": "on_poll",
+            "parameters": {}
+        }
+    ]
+}

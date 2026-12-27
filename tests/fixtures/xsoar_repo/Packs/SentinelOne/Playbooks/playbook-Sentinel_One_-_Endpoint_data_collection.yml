@@ -1,0 +1,5 @@
+id: Sentinel One - Endpoint data collection
+version: -1
+name: Sentinel One - Endpoint data collection
+description: Collect endpoint data from SentinelOne agents for an incident.
+starttaskid: "0"

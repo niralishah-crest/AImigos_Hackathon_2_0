@@ -40,10 +40,14 @@ taxonomy:
   - {id: collect_traces, label: Collect traces / APM, category: Observability}
 
 rules:
-  - {id: isolate_host, content_kinds: [playbook, connector_action], pattern: '\b(isolat\w*|contain(?:ed|ing|ment)?|quarantin\w*|network[- ]contain\w*)\b'}
+  # Undoing an isolation (unquarantine, lift containment) is not an isolate action.
+  - {id: soar_action, content_kinds: [playbook, connector_action], pattern: '\b(un ?(isolat|quarantin|contain)\w*|(lift|release|remove)\w*\b.{0,40}\b(isolation|quarantine|containment))\b'}
+  # The verb must act on a host: "quarantined files", "contained IOCs" and "attachments that contain ..." are not host isolation.
+  - {id: isolate_host, content_kinds: [playbook, connector_action], pattern: '\b(isolat\w*|quarantin\w*|disconnect\w*|containment of|(?<!that )(?<!which )contain(?:ing)?)\b(?: (?!files?\b)[\w()]+){0,2}? (?:host|endpoint|device|machine|agent|computer)s?\b'}
+  - {id: isolate_host, content_kinds: [playbook, connector_action], pattern: '\b((?:host|endpoint|device|machine|agent|computer)s?|network|workload) (isolation|quarantine|containment)\b|\bisolat\w* (?:an? |the )?workloads?\b'}
   - {id: block_ip, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\bip\b|\bip\b.*\bblock'}
   - {id: block_url, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\b(url|domain)s?\b'}
-  - {id: block_hash, content_kinds: [playbook, connector_action], pattern: '\bblock\w*\b.*\b(hash|file)\w*\b'}
+  - {id: block_hash, content_kinds: [playbook, connector_action], pattern: '\b(block\w*|ban(s|ned|ning)?)\b.*\b(hash|file)\w*\b'}
   - {id: disable_user, content_kinds: [playbook, connector_action], pattern: '\b(disable|suspend|deactivate|block)\w*\b.*\b(user|account)s?\b'}
   - {id: reset_credentials, content_kinds: [playbook, connector_action], pattern: '\b(reset|expire)\w*\b.*\b(password|credential|mfa|factor)\w*\b'}
   - {id: revoke_sessions, content_kinds: [playbook, connector_action], pattern: '\b(revoke|clear|terminate)\w*\b.*\bsessions?\b'}

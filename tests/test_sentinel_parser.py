@@ -132,10 +132,18 @@ def test_licence_tier_ignores_azure_subscription(text: str, tier: str) -> None:
 @pytest.mark.parametrize(
     ("raw", "auth", "expected"),
     [
-        ("@{concat(parameters('DataCollectionEndpointUri'), '/dataCollectionRules/', 'x', '/streams/y')}", None, True),
+        (
+            "@{concat(parameters('DataCollectionEndpointUri'), '/dataCollectionRules/', 'x', '/streams/y')}",
+            None,
+            True,
+        ),
         ("/Incidents/Comment", None, True),
         ("/entities/host", None, True),
-        ("https://@{variables('Manage')}.azure.com/subscriptions/@{variables('Sub')}/resourceGroups/rg", None, True),
+        (
+            "https://@{variables('Manage')}.azure.com/subscriptions/@{variables('Sub')}/resourceGroups/rg",
+            None,
+            True,
+        ),
         ("https://@{parameters('StorageAccountName')}.blob.core.windows.net/@{x}", None, True),
         ("@{concat('https://', variables('KeyVaultName'), '.vault.azure.net/secrets/token')}", None, True),
         ("https://api.example.com/v1/items", "ManagedServiceIdentity", True),
@@ -146,3 +154,50 @@ def test_licence_tier_ignores_azure_subscription(text: str, tier: str) -> None:
 def test_microsoft_endpoints_are_not_vendor_apis(raw: str, auth: str | None, expected: bool) -> None:
     host, path = split_endpoint(raw)
     assert is_microsoft_endpoint(raw, host, path, auth) is expected
+
+
+def _rewrite_manifest(repo: Path, change) -> None:
+    path = next((repo / "Solutions" / "Acme Falcon" / "Data").glob("Solution_*.json"))
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps(change(manifest)), encoding="utf-8")
+
+
+def _prefix_paths(prefix: str):
+    def change(manifest: dict) -> dict:
+        for key in ("Data Connectors", "Analytic Rules", "Playbooks"):
+            manifest[key] = [prefix + relative for relative in manifest.get(key) or []]
+        return manifest
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "prefix", ["Solutions/Acme Falcon/", "Acme Falcon/", "/Acme Falcon/", "/", "solutions\\acme falcon\\"]
+)
+def test_manifest_paths_may_include_the_solution_folder(sentinel_repo: Path, prefix: str) -> None:
+    expected = [use_case.native_name for use_case in _parse(sentinel_repo).use_cases]
+    _rewrite_manifest(sentinel_repo, _prefix_paths(prefix))
+    assert [use_case.native_name for use_case in _parse(sentinel_repo).use_cases] == expected
+
+
+def test_manifest_section_names_may_be_spelled_differently(sentinel_repo: Path) -> None:
+    expected = [use_case.native_name for use_case in _parse(sentinel_repo).use_cases]
+
+    def change(manifest: dict) -> dict:
+        manifest["AnalyticsRules"] = manifest.pop("Analytic Rules")
+        manifest["DataConnectors"] = manifest.pop("Data Connectors")
+        manifest["playbooks"] = manifest.pop("Playbooks")
+        return manifest
+
+    _rewrite_manifest(sentinel_repo, change)
+    assert [use_case.native_name for use_case in _parse(sentinel_repo).use_cases] == expected
+
+
+def test_missing_manifest_items_are_logged(sentinel_repo: Path, caplog: pytest.LogCaptureFixture) -> None:
+    def change(manifest: dict) -> dict:
+        manifest["Analytic Rules"].append("Analytic Rules/NotThere.yaml")
+        return manifest
+
+    _rewrite_manifest(sentinel_repo, change)
+    _parse(sentinel_repo)
+    assert "NotThere.yaml" in caplog.text

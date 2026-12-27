@@ -10,27 +10,8 @@ sources:
     branch: master
     units_root: Solutions
     parser: sentinel_solution
-    # Folder-name globs under units_root. Empty list = every solution.
-    include:
-      - "Okta Single Sign-On"
-      - "CrowdStrike Falcon Endpoint Protection"
-      - "SentinelOne"
-      - "Dataminr Pulse"
-      - "Armis"
-      - "BitSight"
-      - "Corelight"
-      - "Censys"
-      - "CofenseTriage"
-      - "CofenseIntelligence"
-      - "Infoblox"
-      - "ExtraHop"
-      - "Mimecast"
-      - "NetskopeWebTx"
-      - "Netskopev2"
-      - "Tenable App"
-      - "VMware Carbon Black Cloud"
-      - "VirusTotal"
-      - "Google Threat Intelligence"
+    # Folder-name globs under units_root. Empty list = every solution (all of Sentinel is indexed).
+    include: []
     # Never fetched or hashed (package archives and images are large and carry no facts).
     exclude_globs:
       - "Package/**"
@@ -40,3 +21,198 @@ sources:
       - "**/*.svg"
       - "**/*.jpg"
       - "**/*.gif"
+
+  # The other platforms index the same products as the original Sentinel list (Okta, CrowdStrike,
+  # SentinelOne, Dataminr, Armis, BitSight, Corelight, Censys, Cofense, Infoblox, ExtraHop, Mimecast,
+  # Netskope, Tenable, Carbon Black, VirusTotal, Google Threat Intelligence), where the platform has them.
+
+  - name: xsoar
+    platform: Cortex XSOAR
+    platform_category: SOAR
+    type: git
+    repo: https://github.com/demisto/content.git
+    branch: master
+    units_root: Packs
+    parser: xsoar_pack
+    include:
+      - Okta
+      - CrowdStrikeFalcon
+      - FeedCrowdstrikeFalconIntel
+      - SentinelOne
+      - DataminrPulse
+      - Armis
+      - BitSight
+      - CorelightZeek
+      - Censys
+      - CofenseTriage
+      - CofenseIntelligenceV2
+      - Infoblox
+      - InfobloxBloxOne
+      - FeedInfobloxThreatIntelligence
+      - ExtraHop
+      - Mimecast
+      - Netskope
+      - NetskopeV2
+      - Tenable_io
+      - CarbonBlackDefense
+      - CarbonBlackEnterpriseEDR
+      - VirusTotal
+      - GoogleThreatIntelligence
+    exclude_globs:
+      - "**/*.png"
+      - "**/*.svg"
+      - "**/*.jpg"
+      - "**/*.gif"
+      - "**/test_data/**"
+      - "**/*_test.py"
+      - "**/command_examples*"
+
+  - name: splunk_soar
+    platform: Splunk SOAR
+    platform_category: SOAR
+    type: git_multi
+    repo: https://github.com/splunk-soar-connectors
+    units_root: .
+    parser: splunk_soar_app
+    repos:
+      - okta
+      - crowdstrikeoauth
+      - sentinelone
+      - dataminrpulse
+      - corelight
+      - censys
+      - cofensetriagev2
+      - cofenseintelligence
+      - infoblox
+      - infobloxthreatdefensewithddi
+      - extrahop
+      - mimecast
+      - netskope
+      - tenableio
+      - carbonblackcloud
+      - carbonblackdefensev2
+      - virustotalv3
+      - googlethreatintelligence
+    exclude_globs:
+      - ".git/**"
+      - ".github/**"
+      - "**/*.png"
+      - "**/*.svg"
+      - "**/*.html"
+      - "wheels/**"
+
+  - name: elastic
+    platform: Elastic Security
+    platform_category: SIEM
+    type: git
+    repo: https://github.com/elastic/integrations.git
+    branch: main
+    units_root: packages
+    parser: elastic_package
+    # Cone mode: other packages contain file names Windows cannot hold (':'), which a plain sparse
+    # checkout still validates. Test data under _dev/ is downloaded but excluded from hashing.
+    sparse_cone: true
+    include:
+      - okta
+      - entityanalytics_okta
+      - crowdstrike
+      - ti_crowdstrike
+      - sentinel_one
+      - dataminr_pulse
+      - armis
+      - bitsight
+      - corelight
+      - infoblox_bloxone_ddi
+      - infoblox_threat_defense
+      - infoblox_nios
+      - extrahop
+      - mimecast
+      - netskope
+      - tenable_io
+      - carbon_black_cloud
+      - ti_google_threat_intelligence
+    exclude_globs:
+      - "_dev/**"
+      - "**/_dev/**"
+      - "img/**"
+      - "**/*.png"
+      - "**/*.svg"
+      - "**/sample_event.json"
+
+  - name: datadog
+    platform: Datadog
+    platform_category: Observability
+    type: git
+    repo: https://github.com/DataDog/integrations-core.git
+    branch: master
+    units_root: .
+    parser: datadog_integration
+    # Datadog's other integrations for these products are SaaS crawlers with no public source.
+    include:
+      - carbon_black_cloud
+      - tenable
+    exclude_globs:
+      - "tests/**"
+      - "images/**"
+      - "**/*.png"
+      - "**/*.svg"
+
+  - name: netskope_ce
+    platform: Netskope Cloud Exchange
+    platform_category: SOAR
+    type: git
+    repo: https://github.com/netskopeoss/ta_cloud_exchange_plugins.git
+    branch: main
+    units_root: .
+    parser: netskope_ce_plugin
+    include:
+      - okta_cre
+      - okta_ztre
+      - crowdstrike
+      - crowdstrike_cre
+      - crowdstrike_ztre
+      - sentinelone
+      - armis_centrix_ztre
+      - bitsight_ztre
+      - infoblox_cre
+      - infoblox_tide
+      - extrahop
+      - extrahop_ztre
+      - mimecast
+      - mimecast_cre
+      - mimecast_ztre
+      - tenable_ztre
+      - carbon_black
+      - mandiant
+    exclude_globs:
+      - "**/*.png"
+      - "**/*.svg"
+      - "**/lib/**"
+      - "**/utils/**/*.whl"
+
+  - name: splunkbase
+    platform: Splunk
+    platform_category: SIEM
+    type: splunkbase
+    repo: https://splunkbase.splunk.com/api/v1
+    units_root: .
+    parser: splunkbase_app
+    # Catalogue data only (title, description, releases): app packages need a Splunk login.
+    queries:
+      - okta
+      - crowdstrike
+      - sentinelone
+      - dataminr
+      - armis
+      - bitsight
+      - corelight
+      - censys
+      - cofense
+      - infoblox
+      - extrahop
+      - mimecast
+      - netskope
+      - tenable
+      - carbon black
+      - virustotal
+      - google threat intelligence

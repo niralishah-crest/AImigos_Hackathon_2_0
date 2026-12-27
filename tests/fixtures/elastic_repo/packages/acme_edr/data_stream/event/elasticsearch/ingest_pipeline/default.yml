@@ -1,0 +1,7 @@
+---
+description: Pipeline for Acme EDR events.
+processors:
+  - rename:
+      field: json.process_name
+      target_field: process.name
+      ignore_missing: true

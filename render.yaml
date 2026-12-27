@@ -1,0 +1,25 @@
+# Render Blueprint for the API on the free plan. Setup steps: docs/DEPLOYMENT.md
+services:
+  - type: web
+    name: integration-atlas-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false # deploy by hand, so a push can't restart the API while judges are testing
+    envVars:
+      - key: ATLAS_LLM_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_API_KEY
+        sync: false # Render asks for it; never commit it
+      - key: ATLAS_CORS_ORIGINS
+        sync: false # the Vercel URL, e.g. https://your-ui.vercel.app
+      - key: ATLAS_DISABLE_INDEXING
+        value: "1"
+      - key: ATLAS_ASK_PER_MINUTE
+        value: "10"
+      - key: ATLAS_ASK_PER_DAY
+        value: "300"
+      - key: ATLAS_DB_URL
+        value: https://github.com/niralishah-crest/AImigos_Hackathon_2_0/releases/download/demo-db/atlas.db.gz
+      - key: ATLAS_DB_SHA256
+        value: 944fb95bcd20e1663f725816cddfd01d4146b271c026e06719fbabfa846c54be

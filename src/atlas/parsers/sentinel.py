@@ -5,6 +5,7 @@ files left in the folder are ignored. "XDR Detections" / "XDR Workbooks" duplica
 rules and workbooks and are skipped to avoid double counting.
 """
 
+import logging
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -28,6 +29,8 @@ from atlas.parsers.base import ParseError, UnitContext
 from atlas.parsers.kql import extract_mappings
 from atlas.parsers.release_notes import parse_release_table
 
+logger = logging.getLogger(__name__)
+
 CODE_SUFFIXES = {".py", ".ps1", ".cs", ".js", ".ts", ".java", ".go"}
 MICROSOFT_CONNECTIONS = {
     "azuresentinel",
@@ -49,8 +52,21 @@ LOGIC_APPS_DEFAULT_RETRIES = 4
 # Calls a playbook makes to Microsoft itself (Sentinel incidents and entities, Azure Monitor ingestion,
 # ARM, Key Vault, Storage) are plumbing, not the vendor's API. Hosts are often templated, so the raw URI
 # and the path are checked too.
-_MICROSOFT_PATH_PREFIXES = ("/datacollectionrules/", "/incidents", "/entities/", "/subscriptions/", "/secrets/")
-_MICROSOFT_RAW_MARKERS = (".azure.com", ".windows.net", ".azure.net", ".blob.", "management.azure", "graph.microsoft")
+_MICROSOFT_PATH_PREFIXES = (
+    "/datacollectionrules/",
+    "/incidents",
+    "/entities/",
+    "/subscriptions/",
+    "/secrets/",
+)
+_MICROSOFT_RAW_MARKERS = (
+    ".azure.com",
+    ".windows.net",
+    ".azure.net",
+    ".blob.",
+    "management.azure",
+    "graph.microsoft",
+)
 DOC_CHUNK_SIZE = 2000
 
 _TIER_PATTERNS: list[tuple[LicenceTier, re.Pattern[str]]] = [
@@ -114,7 +130,7 @@ def _strip_markdown(text: str) -> str:
 
 class SentinelSolutionParser:
     name = "sentinel_solution"
-    version = "0.2.4"
+    version = "0.2.6"
 
     def parse(self, context: UnitContext) -> ParsedIntegration:
         return _SolutionExtraction(context).run()
@@ -160,21 +176,70 @@ class _SolutionExtraction:
             "Parsers": self._parse_parser,
         }
         for key, handler in handlers.items():
-            for relative in manifest.get(key, []) or []:
-                path = self.ctx.find(relative)
-                if path is None or not path.is_file():
+            for relative in self._manifest_items(manifest, key):
+                path = self._find_item(relative)
+                if path is None:
+                    logger.warning("[%s] %s item not found: %s", self.ctx.unit_dir.name, key, relative)
                     continue
                 handler(path)
         self._parse_readmes()
         self._assign_chronology()
         return self.result
 
+    @staticmethod
+    def _manifest_items(manifest: dict, section: str) -> list[str]:
+        """Paths listed under a section, whatever its spelling ("AnalyticsRules", "playbooks")."""
+
+        def normalise(key: str) -> str:
+            return key.lower().replace(" ", "").replace("analytics", "analytic")
+
+        return [
+            item
+            for key, items in manifest.items()
+            if normalise(key) == normalise(section) and isinstance(items, list)
+            for item in items
+            if isinstance(item, str)
+        ]
+
+    def _find_item(self, listed: str) -> Path | None:
+        """Resolve a manifest path. Most are relative to the solution folder, but some start with
+        "Solutions/<name>/", "<name>/" or "/", and a few name a file that was since moved or converted."""
+        parts = [part for part in listed.replace("\\", "/").split("/") if part not in ("", ".")]
+        if parts and parts[0].lower() == "solutions":
+            parts = parts[1:]
+        if len(parts) > 1 and parts[0].lower() == self.ctx.unit_dir.name.lower():
+            parts = parts[1:]
+        if not parts:
+            return None
+        path = self.ctx.find("/".join(parts))
+        if path is not None and path.is_file():
+            return path
+
+        names = {parts[-1].lower()}
+        if parts[-1].lower().endswith(".txt"):  # parsers converted from .txt to .yaml
+            names.add(parts[-1].split(".")[0].lower() + ".yaml")
+        matches = [
+            file for file in self.ctx.unit_dir.rglob("*") if file.name.lower() in names and file.is_file()
+        ]
+        return matches[0] if len(matches) == 1 else None
+
     def _manifest_path(self) -> Path:
         data_dir = self.ctx.find("Data")
         candidates = sorted(data_dir.glob("Solution_*.json")) if data_dir and data_dir.is_dir() else []
+        if not candidates and data_dir and data_dir.is_dir():
+            # A few solutions name the manifest differently (CTM360.json, Panorays_Input.json).
+            candidates = [path for path in sorted(data_dir.glob("*.json")) if self._looks_like_manifest(path)]
         if not candidates:
             raise ParseError(self.ctx.unit_dir.name, "no Data/Solution_*.json manifest")
         return candidates[0]
+
+    def _looks_like_manifest(self, path: Path) -> bool:
+        document = self.ctx.try_json(path)
+        return (
+            isinstance(document, dict)
+            and "Name" in document
+            and ("BasePath" in document or "Version" in document)
+        )
 
     def _parse_release_notes(self) -> None:
         path = self.ctx.find("ReleaseNotes.md")
@@ -516,7 +581,10 @@ class _SolutionExtraction:
             host, path_normalized = split_endpoint(raw)
             authentication = inputs.get("authentication")
             auth_type = authentication.get("type") if isinstance(authentication, dict) else None
-            if is_microsoft_endpoint(raw, host, path_normalized, auth_type) or path_normalized in ("/", "/{param}"):
+            if is_microsoft_endpoint(raw, host, path_normalized, auth_type) or path_normalized in (
+                "/",
+                "/{param}",
+            ):
                 continue
             retry_policy = inputs.get("retryPolicy")
             if isinstance(retry_policy, dict):

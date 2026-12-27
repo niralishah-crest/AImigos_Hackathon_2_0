@@ -1,0 +1,10 @@
+{
+  "attributes": {
+    "name": "Acme EDR Critical Alert",
+    "description": "Raises a detection for every critical Acme EDR alert.",
+    "query": "event.module : \"acme_edr\" and acme_edr.alert.severity : \"critical\"",
+    "type": "query"
+  },
+  "id": "acme_edr-rule-0001",
+  "type": "security-rule"
+}

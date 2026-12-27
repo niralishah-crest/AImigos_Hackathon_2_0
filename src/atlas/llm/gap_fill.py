@@ -26,7 +26,7 @@ from atlas.llm.client import LLMClient, LLMError
 from atlas.models import Evidence
 from atlas.normalize.endpoints import normalise_auth_type, split_endpoint
 from atlas.parsers.base import find_line
-from atlas.store.repository import EvidenceLinker
+from atlas.store.repository import make_linker
 
 logger = logging.getLogger(__name__)
 
@@ -280,7 +280,7 @@ class GapFillStage:
 
     def _store(self, gap: OpenGap, repo_root: Path, endpoints: list[LLMEndpoint]) -> None:
         source = self.config.source(gap.source_name)
-        linker = EvidenceLinker(source.web_url, gap.commit_sha)
+        linker = make_linker(source, gap.commit_sha)
         with self.connection:
             for endpoint in endpoints:
                 host, path = split_endpoint(endpoint.url_or_path)

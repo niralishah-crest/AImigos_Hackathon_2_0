@@ -20,6 +20,7 @@ MAX_ROWS = 200
 MAX_CELL_CHARS = 300
 SQL_TIMEOUT_SECONDS = 5.0
 MAX_EVIDENCE = 40
+_NOT_A_COUNT = re.compile(r"(^|_)(id|has|is|year|month|line|gap|retry|implemented)(_|$)", re.IGNORECASE)
 
 EVIDENCE_TABLES = [
     "integrations",
@@ -51,7 +52,7 @@ def _authorizer(action: int, arg1: Any, *_: Any) -> int:
 def connect_read_only(db_path: Path) -> sqlite3.Connection:
     """mode=ro connection plus an authoriser that denies anything but reads (defence in depth)."""
     connection = sqlite3.connect(
-        f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True, check_same_thread=False
+        f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True, check_same_thread=False, timeout=30.0
     )
     connection.row_factory = sqlite3.Row
     connection.set_authorizer(_authorizer)
@@ -259,6 +260,12 @@ class AgentTools:
         truncated = len(rows) > MAX_ROWS
         data = [[_cell(value) for value in row] for row in rows[:MAX_ROWS]]
         result = {"columns": columns, "rows": data, "row_count": len(data), "truncated": truncated}
+        sums = {} if truncated else _column_sums(columns, data)
+        if sums:
+            result["column_sums"] = sums
+        distinct = {} if truncated else _distinct_ids(columns, data)
+        if distinct:
+            result["distinct_ids"] = distinct
         return ToolResult(json.dumps(result, default=str), row_count=len(data))
 
     # get_evidence ----------------------------------------------------------------------
@@ -380,6 +387,30 @@ class AgentTools:
                 f"No priority rows for {canonical!r}. Check the product name with resolve_entities."
             )
         return ToolResult(json.dumps(result), row_count=len(rows))
+
+
+def _column_sums(columns: list[str], rows: list[list[Any]]) -> dict[str, int]:
+    """Totals of the count-like columns, so the model never has to add numbers up itself."""
+    if len(rows) < 2:
+        return {}
+    sums = {}
+    for index, name in enumerate(columns):
+        values = [row[index] for row in rows]
+        if not _NOT_A_COUNT.search(name) and all(type(value) is int for value in values):
+            sums[name] = sum(values)
+    return sums
+
+
+def _distinct_ids(columns: list[str], rows: list[list[Any]]) -> dict[str, int]:
+    """How many different facts the rows hold; joins repeat them, so rows cannot simply be counted."""
+    if len(rows) < 2:
+        return {}
+    counts = {}
+    for index, name in enumerate(columns):
+        values = {row[index] for row in rows if row[index] is not None}
+        if name.endswith("_id") and values and all(type(value) is int for value in values):
+            counts[name] = len(values)
+    return counts
 
 
 def _cell(value: Any) -> Any:

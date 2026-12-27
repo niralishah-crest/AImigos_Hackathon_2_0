@@ -1,0 +1,8 @@
+{
+    "attributes": {
+        "description": "Overview of Acme EDR alerts.",
+        "title": "[Logs Acme EDR] Alerts Overview"
+    },
+    "id": "acme_edr-0001",
+    "type": "dashboard"
+}

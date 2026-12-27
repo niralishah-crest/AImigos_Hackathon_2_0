@@ -1,0 +1,14 @@
+title: Alerts
+type: logs
+streams:
+  - input: httpjson
+    template_path: httpjson.yml.hbs
+    title: Acme EDR alerts
+    description: Collect detection alerts from Acme EDR
+    vars:
+      - name: interval
+        type: text
+        default: 5m
+      - name: retry_max
+        type: integer
+        default: 3

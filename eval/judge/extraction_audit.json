@@ -1,0 +1,453 @@
+{
+ "rows": [
+  {
+   "check": "First publish date",
+   "platform": "Microsoft Sentinel",
+   "compared": 594,
+   "matched": 594
+  },
+  {
+   "check": "Analytic rule count",
+   "platform": "Microsoft Sentinel",
+   "compared": 297,
+   "matched": 293
+  },
+  {
+   "check": "Hunting query count",
+   "platform": "Microsoft Sentinel",
+   "compared": 136,
+   "matched": 133
+  },
+  {
+   "check": "CCF apiEndpoint captured",
+   "platform": "Microsoft Sentinel",
+   "compared": 566,
+   "matched": 518
+  },
+  {
+   "check": "Version",
+   "platform": "Cortex XSOAR",
+   "compared": 23,
+   "matched": 23
+  },
+  {
+   "check": "First release date",
+   "platform": "Cortex XSOAR",
+   "compared": 23,
+   "matched": 23
+  },
+  {
+   "check": "Non-deprecated command captured",
+   "platform": "Cortex XSOAR",
+   "compared": 665,
+   "matched": 650
+  },
+  {
+   "check": "Version (JSON-manifest apps)",
+   "platform": "Splunk SOAR",
+   "compared": 15,
+   "matched": 15
+  },
+  {
+   "check": "Action captured (JSON-manifest apps)",
+   "platform": "Splunk SOAR",
+   "compared": 235,
+   "matched": 235
+  },
+  {
+   "check": "Version",
+   "platform": "Elastic Security",
+   "compared": 18,
+   "matched": 18
+  },
+  {
+   "check": "Data stream captured",
+   "platform": "Elastic Security",
+   "compared": 78,
+   "matched": 78
+  },
+  {
+   "check": "Version",
+   "platform": "Netskope Cloud Exchange",
+   "compared": 18,
+   "matched": 18
+  },
+  {
+   "check": "Title",
+   "platform": "Splunk",
+   "compared": 39,
+   "matched": 39
+  },
+  {
+   "check": "Latest version",
+   "platform": "Splunk",
+   "compared": 39,
+   "matched": 39
+  }
+ ],
+ "manifest_items": 6425,
+ "lost_items": 44,
+ "empty_solutions": [
+  "Threat Intelligence Solution for Azure Government"
+ ],
+ "mismatches": {
+  "Microsoft Sentinel / Analytic rule count": [
+   [
+    "Cyble Vision",
+    49,
+    48
+   ],
+   [
+    "Microsoft 365",
+    16,
+    15
+   ],
+   [
+    "Vectra XDR",
+    9,
+    2
+   ],
+   [
+    "Zscaler Internet Access",
+    2,
+    0
+   ]
+  ],
+  "Microsoft Sentinel / Hunting query count": [
+   [
+    "GoogleWorkspaceReports",
+    14,
+    12
+   ],
+   [
+    "Microsoft Defender XDR",
+    406,
+    388
+   ],
+   [
+    "Recorded Future",
+    4,
+    0
+   ]
+  ],
+  "Microsoft Sentinel / CCF apiEndpoint captured": [
+   [
+    "Agari/Agari_PollingConfig.json: [[concat(parameters('apiUrl'),'/v1/cp/threat_feeds/$id_placeholder$/submissions?start_date",
+    true,
+    false
+   ],
+   [
+    "AirlockDigital/AirlockDigital_PollerConfig.json: [[concat(parameters('BaseUrl'), '/v1/logging/summary')]",
+    true,
+    false
+   ],
+   [
+    "Armis/ArmisCCP_Poller.json: [[concat(parameters('armisBaseUrl'), '/api/v1/search/')]",
+    true,
+    false
+   ],
+   [
+    "BigID/BigIDDSPMLogs_PollerConfig.json: https://{{bigidFqdn}}/api/v1/ds_connections/$dataSourceName$",
+    true,
+    false
+   ],
+   [
+    "BigID/BigIDDSPMLogs_PollerConfig.json: https://{{bigidFqdn}}/api/v1/inventory",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/f",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$')",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$')",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/d",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/d",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/o",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/i",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/v1/companies/$company_guid_PlaceHolder$/providers",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/f",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/f",
+    true,
+    false
+   ],
+   [
+    "BitSight/PollingConfig.json: [[concat(parameters('bitSightApiUrl'), '/ratings/v1/companies/$company_guid_PlaceHolder$/f",
+    true,
+    false
+   ],
+   [
+    "Cisco Meraki Events via REST API/CiscoMeraki_PollerConfig.json: [[concat(parameters('apiBaseUrl'),'/networks/$networkId$/clients')]",
+    true,
+    false
+   ],
+   [
+    "Cisco Meraki Events via REST API/CiscoMeraki_PollerConfig.json: [[concat(parameters('apiBaseUrl'),'/networks/$networkId$/wireless/airMarshal')]",
+    true,
+    false
+   ],
+   [
+    "Citrix DaaS/CitrixDaaS_PollingConfig.json: https://postman-echo.com/status/200",
+    true,
+    false
+   ],
+   [
+    "Citrix DaaS/CitrixDaaS_PollingConfig.json: https://postman-echo.com/status/200",
+    true,
+    false
+   ],
+   [
+    "CyberArkAudit/CyberArkAudit_PollingConfig.json: https://{{CyberArkAPIBaseURL}}/api/audits/stream/results",
+    true,
+    false
+   ],
+   [
+    "CyberArkEPM/CyberArkEPM_PollingConfig.json: https://{{TenantUrl}}/EPM/API/Sets/$SetId_placeholder$/events/aggregations/search",
+    true,
+    false
+   ],
+   [
+    "CyberArkEPM/CyberArkEPM_PollingConfig.json: https://{{TenantUrl}}/EPM/API/Sets/$SetId_placeholder$/Events/Search",
+    true,
+    false
+   ],
+   [
+    "CyberArkEPM/CyberArkEPM_PollingConfig.json: https://{{TenantUrl}}/EPM/API/Sets/$SetId_placeholder$/policyaudits/aggregations/search",
+    true,
+    false
+   ],
+   [
+    "CyberArkEPM/CyberArkEPM_PollingConfig.json: https://{{TenantUrl}}/EPM/API/Sets/$SetId_placeholder$/policyaudits/search",
+    true,
+    false
+   ],
+   [
+    "CyberArkEPM/CyberArkEPM_PollingConfig.json: https://{{TenantUrl}}/EPM/API/Sets/$SetId_placeholder$/AdminAudit",
+    true,
+    false
+   ],
+   [
+    "Cybersixgill-Actionable-Alerts/Cybersixgill_PollerConfig.json: [[concat(parameters('baseUrl'), '/alerts/actionable_alert_content/$id_placeholder$')]",
+    true,
+    false
+   ],
+   [
+    "Cyfirma Cyber Intelligence/CyfirmaCyberIntel_PollerConfig.json: {{cyfirmaAPIURL}}/core/api-ua/stix-v2.1/v2/ioc",
+    true,
+    false
+   ],
+   [
+    "Cyfirma Cyber Intelligence/CyfirmaCyberIntel_PollerConfig.json: {{cyfirmaAPIURL}}/core/api-ua/threatactor/ctc/stix/v2.1",
+    true,
+    false
+   ],
+   [
+    "Cyfirma Cyber Intelligence/CyfirmaCyberIntel_PollerConfig.json: {{cyfirmaAPIURL}}/core/api-ua/campaigns/stix/v2.1",
+    true,
+    false
+   ],
+   [
+    "Cyfirma Cyber Intelligence/CyfirmaCyberIntel_PollerConfig.json: {{cyfirmaAPIURL}}/core/api-ua/malwares/ctc/stix/v2.1",
+    true,
+    false
+   ],
+   [
+    "Egress Iris/EgressDataConnector.json: https://{{hostname}}/api/v1/siem/data/events",
+    true,
+    false
+   ],
+   [
+    "KnowBe4 Defend/DefendAPIConnector.json: https://{{apiUrl}}/V1/events/?pagingMode=offset&domain={{domain}}",
+    true,
+    false
+   ],
+   [
+    "LastPass/LastPassAPIConnector.json: https://lastpass.com/enterpriseapi.php",
+    true,
+    false
+   ],
+   [
+    "Phosphorus/PhosphorusDataConnector.json: https://{{urlPlaceHolder}}/api/v3/integrations/{{integrationName}}/sentinel/getlogs",
+    true,
+    false
+   ],
+   [
+    "Proofpoint On demand(POD) Email Security/ProofpointPOD_PollingConfig.json: wss://logstream.proofpoint.com:443/v1/stream",
+    true,
+    false
+   ],
+   [
+    "Proofpoint On demand(POD) Email Security/ProofpointPOD_PollingConfig.json: wss://logstream.proofpoint.com:443/v1/stream",
+    true,
+    false
+   ],
+   [
+    "QualysVM/QualysVMHostLogs_PollingConfig.json: [[concat(parameters('apiServerUrl'),'/msp/about.php')]",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.4/stream/threat-feed/malware",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.4/stream/threat-feed/phishing",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.4/stream/threat-feed/spam",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.3/stream/domainer/gtld",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.3/stream/domainer/gtld",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.3/stream/domainer/cctld",
+    true,
+    false
+   ],
+   [
+    "WhoisFreaks/WhoisFreaks_PollingConfig.json: https://files.whoisfreaks.com/v3.3/stream/domainer/cctld",
+    true,
+    false
+   ],
+   [
+    "WhoisXML API/WhoisXMLAPI_PollerConfig.json: [[concat('https://feeds-api.whoisxmlapi.com/v1/check?feed=nrd&tier=', parameters('nrdTier'",
+    true,
+    false
+   ],
+   [
+    "WhoisXML API/WhoisXMLAPI_PollerConfig.json: https://feeds-api.whoisxmlapi.com/v1/check?feed=threat-domains",
+    true,
+    false
+   ],
+   [
+    "WhoisXML API/WhoisXMLAPI_PollerConfig.json: https://feeds-api.whoisxmlapi.com/v1/check?feed=typosquatting",
+    true,
+    false
+   ]
+  ],
+  "Cortex XSOAR / Non-deprecated command captured": [
+   [
+    "CofenseTriage: get-remote-data",
+    true,
+    false
+   ],
+   [
+    "CofenseTriage: get-modified-remote-data",
+    true,
+    false
+   ],
+   [
+    "CrowdStrikeFalcon: update-remote-system",
+    true,
+    false
+   ],
+   [
+    "CrowdStrikeFalcon: get-mapping-fields",
+    true,
+    false
+   ],
+   [
+    "CrowdStrikeFalcon: get-modified-remote-data",
+    true,
+    false
+   ],
+   [
+    "CrowdStrikeFalcon: get-remote-data",
+    true,
+    false
+   ],
+   [
+    "Netskope: update-remote-system",
+    true,
+    false
+   ],
+   [
+    "Netskope: get-mapping-fields",
+    true,
+    false
+   ],
+   [
+    "Netskope: get-remote-data",
+    true,
+    false
+   ],
+   [
+    "Netskope: get-modified-remote-data",
+    true,
+    false
+   ],
+   [
+    "Okta: get-mapping-fields",
+    true,
+    false
+   ],
+   [
+    "SentinelOne: update-remote-system",
+    true,
+    false
+   ],
+   [
+    "SentinelOne: get-mapping-fields",
+    true,
+    false
+   ],
+   [
+    "SentinelOne: get-modified-remote-data",
+    true,
+    false
+   ],
+   [
+    "SentinelOne: get-remote-data",
+    true,
+    false
+   ]
+  ]
+ }
+}

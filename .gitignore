@@ -12,3 +12,10 @@ docs/notes/
 
 # Secrets
 .env
+
+# Frontend
+node_modules/
+.env.local
+
+# LibreOffice lock files (contain user and machine names)
+.~lock.*#

@@ -10,6 +10,7 @@ from atlas.config import ProductConfig
 
 MatchMethod = Literal["exact", "contains", "fuzzy", "unresolved"]
 FUZZY_THRESHOLD = 0.9
+COMPACT_MIN_LENGTH = 6
 
 
 @dataclass(frozen=True)
@@ -30,7 +31,10 @@ class ProductResolver:
         for product in products:
             for alias in [product.name, *product.aliases]:
                 self._alias_to_product[normalise_name(alias)] = product
-        self._aliases_longest_first = sorted(self._alias_to_product, key=len, reverse=True)
+        exact_only = {normalise_name(alias) for product in products for alias in product.exact_only}
+        self._aliases_longest_first = sorted(
+            self._alias_to_product.keys() - exact_only, key=lambda alias: (-len(alias), alias)
+        )
 
     def resolve(self, raw_name: str, vendor_hint: str | None = None) -> ProductMatch:
         name = normalise_name(raw_name)
@@ -42,6 +46,15 @@ class ProductResolver:
         padded = f" {name} "
         for alias in self._aliases_longest_first:
             if f" {alias} " in padded:
+                product = self._alias_to_product[alias]
+                return ProductMatch(product.name, product.vendor, "contains", raw_name)
+
+        # Names written without spaces ("CrowdStrikeFalcon", "CorelightZeek", "carbonblackcloud"). Only long
+        # aliases are matched this way, so a short one such as "nios" cannot hit inside an unrelated word.
+        compact = name.replace(" ", "")
+        for alias in self._aliases_longest_first:
+            compact_alias = alias.replace(" ", "")
+            if len(compact_alias) >= COMPACT_MIN_LENGTH and compact_alias in compact:
                 product = self._alias_to_product[alias]
                 return ProductMatch(product.name, product.vendor, "contains", raw_name)
 

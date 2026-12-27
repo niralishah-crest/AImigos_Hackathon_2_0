@@ -1,0 +1,12 @@
+{
+  "name": "Okta",
+  "description": "The Okta Plugin fetches Users (Directory > People page), their Risk Levels and Applications (Applications page) from the Okta platform. This plugin also performs action on Okta users like - Add users to a group and Remove users from a group.",
+  "id": "okta_ztre",
+  "minimum_version": "5.1.0",
+  "version": "1.1.0",
+  "module": "CRE",
+  "configuration": [
+    {"label": "Okta Domain", "key": "url", "type": "text", "default": "", "mandatory": true},
+    {"label": "API Token", "key": "api_token", "type": "password", "default": "", "mandatory": true}
+  ]
+}

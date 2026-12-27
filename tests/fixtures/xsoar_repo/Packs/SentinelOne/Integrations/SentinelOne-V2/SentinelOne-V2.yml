@@ -1,0 +1,54 @@
+category: Endpoint
+commonfields:
+  id: SentinelOne V2
+  version: -1
+configuration:
+- display: Server URL (e.g., https://usea1.sentinelone.net)
+  name: url
+  required: true
+  type: 0
+- displaypassword: API Token
+  name: credentials
+  hiddenusername: true
+  required: false
+  type: 9
+- display: API Version
+  name: api_version
+  defaultvalue: '2.1'
+  type: 15
+  required: false
+description: Endpoint protection
+display: SentinelOne v2
+name: SentinelOne V2
+script:
+  commands:
+  - arguments:
+    - description: A comma-separated list of threat IDs.
+      name: threat_ids
+    description: Returns threats according to the specified filters.
+    name: sentinelone-get-threats
+    outputs:
+    - contextPath: SentinelOne.Threat.ID
+      description: The threat ID.
+      type: String
+  - arguments:
+    - description: A comma-separated list of agent IDs.
+      name: agent_id
+      required: true
+    description: Disconnects an agent from the network (network quarantine).
+    name: sentinelone-disconnect-agent
+  - arguments:
+    - description: The value of the hash to block.
+      name: hash
+      required: true
+    description: Adds a hash to the global blocklist.
+    name: sentinelone-add-hash-to-blocklist
+  - description: Deprecated. Use sentinelone-get-threats instead.
+    name: sentinelone-get-threat-summary
+    deprecated: true
+  dockerimage: demisto/python3:3.12.8.1983910
+  isfetch: true
+  script: ''
+  subtype: python3
+  type: python
+fromversion: 5.0.0

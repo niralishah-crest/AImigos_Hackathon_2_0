@@ -17,7 +17,19 @@ uv run pytest           # tests (offline; they use tests/fixtures)
 
 ## Adding data
 
-Edit [config/sources.yaml](config/sources.yaml) and re-run `atlas ingest`. Only new or changed units are processed. To add more Sentinel solutions, add their folder names (globs are allowed) to `include`.
+Edit [config/sources.yaml](config/sources.yaml) and re-run `atlas ingest`. Only new or changed units are processed.
+
+| Platform | Source | Parser | Indexed |
+|---|---|---|---|
+| Microsoft Sentinel | `Azure/Azure-Sentinel` `Solutions/` (all) | `sentinel_solution` | 601 solutions (12 folders have no manifest) |
+| Cortex XSOAR | `demisto/content` `Packs/` | `xsoar_pack` | 23 packs |
+| Splunk SOAR | one repo per app in `splunk-soar-connectors` | `splunk_soar_app` | 18 apps |
+| Elastic Security | `elastic/integrations` `packages/` | `elastic_package` | 18 packages |
+| Netskope Cloud Exchange | `netskopeoss/ta_cloud_exchange_plugins` | `netskope_ce_plugin` | 18 plugins |
+| Datadog | `DataDog/integrations-core` | `datadog_integration` | 2 (the others for these products have no public source) |
+| Splunk (Splunkbase add-ons) | public Splunkbase API | `splunkbase_app` | 39 add-ons, catalogue data only (packages need a Splunk login) |
+
+Outside Sentinel, only the products in the original Sentinel list are indexed; add folder or repo names to `include` / `repos` / `queries` to widen that.
 
 | File | Purpose |
 |---|---|
@@ -46,7 +58,7 @@ src/atlas/
 
 | Pillar | State |
 |---|---|
-| Ingestion and extraction | Microsoft Sentinel parser done (deterministic), 19 solutions indexed. Other platforms not started. LLM gap-fill is an interface only. |
+| Ingestion and extraction | Seven platforms indexed with deterministic parsers (see Adding data). LLM gap-fill handles `api_endpoints_from_code` gaps. |
 | Knowledge store | Schema, evidence, FTS and views done |
 | Q&A agent, `POST /ask` | Not started |
 | Chronology | Release-note dating done; prioritisation not started |

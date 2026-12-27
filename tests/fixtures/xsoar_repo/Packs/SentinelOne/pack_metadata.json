@@ -1,0 +1,19 @@
+{
+    "name": "SentinelOne",
+    "description": "Endpoint protection",
+    "support": "partner",
+    "currentVersion": "3.3.19",
+    "author": "SentinelOne",
+    "url": "https://www.sentinelone.com/support/",
+    "created": "2020-04-14T00:00:00Z",
+    "categories": [
+        "Endpoint"
+    ],
+    "tags": [],
+    "useCases": [],
+    "keywords": [],
+    "marketplaces": [
+        "xsoar",
+        "marketplacev2"
+    ]
+}

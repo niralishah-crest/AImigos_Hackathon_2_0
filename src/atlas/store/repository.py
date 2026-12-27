@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote
 
-from atlas.config import ProductConfig, SourceConfig, TaxonomyEntry
+from atlas.config import SPLUNKBASE_WEB, ProductConfig, SourceConfig, TaxonomyEntry
 from atlas.models import Evidence, ParsedEndpoint, ParsedIntegration, ParsedUseCase
 from atlas.normalize.endpoints import normalise_auth_type
 from atlas.normalize.products import ProductMatch, normalise_name
@@ -16,9 +16,13 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+# How long a writer waits for another one (parallel questions each log their run and steps).
+LOCK_TIMEOUT_SECONDS = 30.0
+
+
 def connect(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(db_path)
+    connection = sqlite3.connect(db_path, timeout=LOCK_TIMEOUT_SECONDS)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
@@ -33,11 +37,25 @@ _ADDED_COLUMNS = {
         "prompt_excerpt": "TEXT",
         "response_excerpt": "TEXT",
     },
+    "agent_steps": {"offset_ms": "INTEGER"},
+    "agent_runs": {"conversation_id": "TEXT"},
+    "runs": {"units_new": "INTEGER NOT NULL DEFAULT 0"},
 }
 
 
 def init_schema(connection: sqlite3.Connection) -> None:
-    connection.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    """Create missing tables and refresh the views, as one transaction.
+
+    The script drops and recreates every view. Without the transaction, a question answered at the same
+    time could find a view missing.
+    """
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    try:
+        connection.executescript(f"BEGIN IMMEDIATE;\n{schema}\nCOMMIT;")
+    except sqlite3.Error:
+        if connection.in_transaction:
+            connection.rollback()
+        raise
     for table, columns in _ADDED_COLUMNS.items():
         existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
         for name, definition in columns.items():
@@ -124,6 +142,51 @@ class EvidenceLinker:
         if not self._web_url:
             return None
         return f"{self._web_url}/tree/{self._commit}/{quote(folder)}"
+
+
+class MultiRepoLinker(EvidenceLinker):
+    """One repository per unit (Splunk SOAR connectors): the first path segment is the repository.
+
+    Links use the repository's default branch (HEAD) because each repository has its own commit.
+    """
+
+    def __init__(self, owner_url: str):
+        super().__init__(owner_url, "HEAD")
+
+    @staticmethod
+    def _split(path: str) -> tuple[str, str]:
+        repo, _, rest = path.partition("/")
+        return repo, rest
+
+    def url(self, evidence: Evidence) -> str | None:
+        repo, rest = self._split(evidence.file_path)
+        anchor = f"#L{evidence.line_start}" if evidence.line_start else ""
+        return f"{self._web_url}/{quote(repo)}/blob/HEAD/{quote(rest)}{anchor}"
+
+    def folder_url(self, folder: str) -> str | None:
+        repo, rest = self._split(folder)
+        return f"{self._web_url}/{quote(repo)}" + (f"/tree/HEAD/{quote(rest)}" if rest else "")
+
+
+class SplunkbaseLinker(EvidenceLinker):
+    """Splunkbase units are app records saved as <uid>/app.json; citations link to the app page."""
+
+    def __init__(self) -> None:
+        super().__init__(SPLUNKBASE_WEB, "catalog")
+
+    def url(self, evidence: Evidence) -> str | None:
+        return self.folder_url(evidence.file_path)
+
+    def folder_url(self, folder: str) -> str | None:
+        return f"{SPLUNKBASE_WEB}/app/{quote(folder.split('/')[0])}"
+
+
+def make_linker(source: SourceConfig, commit_sha: str | None) -> EvidenceLinker:
+    if source.type == "git_multi":
+        return MultiRepoLinker(source.repo.rstrip("/"))
+    if source.type == "splunkbase":
+        return SplunkbaseLinker()
+    return EvidenceLinker(source.web_url, commit_sha)
 
 
 def replace_integration(
@@ -351,6 +414,7 @@ def start_run(connection: sqlite3.Connection, kind: str, sources: list[str]) -> 
 def finish_run(connection: sqlite3.Connection, run_id: int, status: str, counters: dict[str, int]) -> None:
     allowed = {
         "units_seen",
+        "units_new",
         "units_changed",
         "units_skipped",
         "units_failed",

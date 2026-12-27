@@ -1,0 +1,18 @@
+# Sample questions shown in the UI sidebar (GET /api/sample-questions), in this order.
+# Keep this short: a few suggestions, not a test plan. The full test set is eval/QUESTIONS.md.
+groups:
+  - id: explore
+    label: Explore the catalogue
+    questions:
+      - How many integrations are indexed for each platform?
+      - Which platforms have an Okta integration, and what does each one do?
+  - id: compare
+    label: Compare and find gaps
+    questions:
+      - Which products support 'isolate host' as a SOAR action, and on which platforms?
+      - Which products have SIEM content on Sentinel but no SOAR actions?
+  - id: plan
+    label: Details and planning
+    questions:
+      - Compare how CrowdStrike Falcon and SentinelOne paginate their API calls.
+      - Which Okta use cases should we build first? Give the top three with their priority band.

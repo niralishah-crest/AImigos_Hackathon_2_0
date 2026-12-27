@@ -111,7 +111,8 @@ def run_claude(
     run = runner or subprocess.run
 
     # A scratch directory as the working directory keeps the project's CLAUDE.md and settings out of the call.
-    with tempfile.TemporaryDirectory(prefix="atlas-claude-") as scratch:
+    # Windows can't delete it while a child of the CLI still holds it; that must not lose the answer.
+    with tempfile.TemporaryDirectory(prefix="atlas-claude-", ignore_cleanup_errors=True) as scratch:
         workdir = Path(scratch)
         system_file = workdir / "system.md"
         system_file.write_text(system, encoding="utf-8")

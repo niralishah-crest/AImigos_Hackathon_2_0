@@ -29,6 +29,9 @@ CITATION_MARKER = re.compile(r"\[((?:[EDVW]\d+)(?:\s*,\s*[EDVW]\d+)*)\]")
 NOT_FOUND = "Not documented in the indexed sources."
 STEP_OUTPUT_CHARS = 8000
 MAX_TURNS_SLACK = 4
+DATA_TOOLS = {"run_sql", "explain_priority"}
+CONTEXT_TURNS = 3
+CONTEXT_ANSWER_CHARS = 3000
 
 
 @dataclass
@@ -39,6 +42,7 @@ class AgentAnswer:
     usage: dict
     status: str = "ok"
     removed_citations: list[str] = field(default_factory=list)
+    from_data: bool = False  # a query returned rows, so an answer without citations is still computed
 
     def to_dict(self) -> dict:
         return {
@@ -98,6 +102,46 @@ def check_citations(answer: str, known: dict[str, Citation]) -> tuple[str, list[
     return cleaned.strip(), kept, removed
 
 
+def scoped_question(question: str, platforms: list[str] | None) -> str:
+    if not platforms:
+        return question
+    names = ", ".join(f"'{name}'" for name in platforms)
+    return (
+        f"{question}\n\n(Scope set by the user: consider only integrations on these platforms: {names}. "
+        f"Filter every query on platform IN ({names}) and say that the answer is limited to them.)"
+    )
+
+
+def earlier_turns(connection: sqlite3.Connection, conversation_id: str) -> list[tuple[str, str]]:
+    """The last answered questions of a conversation, oldest first, as (question, answer)."""
+    rows = connection.execute(
+        "SELECT question, answer FROM agent_runs WHERE conversation_id = ? AND status = 'ok' "
+        "AND answer IS NOT NULL ORDER BY id DESC LIMIT ?",
+        (conversation_id, CONTEXT_TURNS),
+    ).fetchall()
+    return [(row["question"], row["answer"]) for row in reversed(rows)]
+
+
+def question_in_context(question: str, turns: list[tuple[str, str]]) -> str:
+    """Put earlier turns before the question, so "those" and "it" can be resolved."""
+    if not turns:
+        return question
+    parts = []
+    for asked, answer in turns:
+        # Citation ids are only valid in the run that fetched them.
+        text = re.sub(r" ?" + CITATION_MARKER.pattern, "", answer)
+        if len(text) > CONTEXT_ANSWER_CHARS:
+            text = text[:CONTEXT_ANSWER_CHARS] + " ... (shortened)"
+        parts.append(f"User: {asked}\nYou: {text}")
+    history = "\n\n".join(parts)
+    return (
+        "Earlier turns of this conversation, oldest first. Use them only to work out what the new question "
+        'refers to (for example "those", "it" or a platform or product it leaves out), and keep to that '
+        "subject. Query the tools again for every fact and citation. If the new question stands on its own, "
+        f"ignore them.\n<earlier_turns>\n{history}\n</earlier_turns>\n\nNew question: {question}"
+    )
+
+
 class Agent:
     def __init__(self, config: AtlasConfig, db_path: Path, sdk: Any = None, runner: Runner | None = None):
         self.config = config
@@ -105,17 +149,23 @@ class Agent:
         self.sdk = sdk
         self.runner = runner
 
-    def ask(self, question: str) -> AgentAnswer:
+    def ask(
+        self, question: str, platforms: list[str] | None = None, conversation_id: str | None = None
+    ) -> AgentAnswer:
+        """Answer `question`; with `platforms`, only integrations on those platforms are considered.
+
+        With `conversation_id`, the last turns of that conversation are given to the model as context.
+        """
         started = time.monotonic()
         writer = repository.connect(self.db_path)
         reader = connect_read_only(self.db_path)
         try:
-            repository.init_schema(writer)
+            turns = earlier_turns(writer, conversation_id) if conversation_id else []
             run_id = repository.start_run(writer, "ask", [])
             with writer:
                 agent_run_id = writer.execute(
-                    "INSERT INTO agent_runs (run_id, question, created_at) VALUES (?, ?, ?)",
-                    (run_id, question, _now()),
+                    "INSERT INTO agent_runs (run_id, question, conversation_id, created_at) VALUES (?, ?, ?, ?)",
+                    (run_id, question, conversation_id, _now()),
                 ).lastrowid
             trace = _Trace(writer, agent_run_id)
             llm = LLMClient(self.config.llm, writer, run_id, self.sdk, self.runner)
@@ -123,7 +173,8 @@ class Agent:
             system = build_system_prompt(reader, self.config)
             loop = self._loop_claude_code if llm.provider == "claude_code" else self._loop
             try:
-                text, tool_calls = loop(question, system, llm, tools, trace)
+                prompt = question_in_context(scoped_question(question, platforms), turns)
+                text, tool_calls = loop(prompt, system, llm, tools, trace)
             except (LLMUnavailable, LLMError) as error:
                 self._finish(writer, run_id, agent_run_id, llm, None, [], "error", 0, started)
                 raise AgentUnavailableError(
@@ -143,7 +194,12 @@ class Agent:
                 writer, run_id, agent_run_id, llm, answer, citations, "ok", tool_calls, started
             )
             return AgentAnswer(
-                answer, citations, trace_id_for(agent_run_id), usage, removed_citations=removed
+                answer,
+                citations,
+                trace_id_for(agent_run_id),
+                usage,
+                removed_citations=removed,
+                from_data=trace.data_used,
             )
         finally:
             reader.close()
@@ -213,7 +269,7 @@ class Agent:
     ) -> tuple[str, int]:
         """Run the whole tool loop in one `claude -p`, with the tools served by atlas.agent.mcp_server."""
         settings = self.config.llm.agent
-        with tempfile.TemporaryDirectory(prefix="atlas-agent-") as scratch:
+        with tempfile.TemporaryDirectory(prefix="atlas-agent-", ignore_cleanup_errors=True) as scratch:
             workdir = Path(scratch)
             log_path = workdir / "tool_calls.jsonl"
             config_path = workdir / "config.json"
@@ -223,6 +279,8 @@ class Agent:
                     "atlas": {
                         "type": "stdio",
                         "command": sys.executable,
+                        # Import atlas from this checkout even when the package isn't installed.
+                        "env": {"PYTHONPATH": str(Path(__file__).resolve().parents[2])},
                         "args": [
                             "-m",
                             "atlas.agent.mcp_server",
@@ -242,6 +300,7 @@ class Agent:
                 system
                 + "\n\nThe tools above are provided by the `atlas` MCP server, named mcp__atlas__<tool>."
             )
+            cli_offset = trace.elapsed_ms()
             try:
                 result = llm.agent_via_claude_code(system_text, question, mcp_config, tool_names())
             finally:
@@ -252,6 +311,7 @@ class Agent:
             {"provider": "claude_code", "turns": result.num_turns, "stop_reason": result.stop_reason},
             result.text or None,
             latency_ms=result.latency_ms,
+            offset_ms=cli_offset,
         )
         if result.stop_reason == "refusal":
             return "The model declined to answer this question.", tool_calls
@@ -269,6 +329,7 @@ class Agent:
             count += 1
             for citation in entry.get("citations") or []:
                 tools.citations[citation["id"]] = Citation(**citation)
+            started_at = entry.get("started_at")
             trace.step(
                 "tool",
                 entry["name"],
@@ -277,6 +338,7 @@ class Agent:
                 row_count=entry.get("row_count"),
                 is_error=bool(entry.get("is_error")),
                 latency_ms=entry.get("latency_ms") or 0,
+                offset_ms=max(0, int((started_at - trace.wall_started) * 1000)) if started_at else None,
             )
         return count
 
@@ -340,6 +402,12 @@ class _Trace:
         self.agent_run_id = agent_run_id
         self.count = 0
         self._partial: list[dict] = []
+        self.data_used = False
+        self.started = time.monotonic()
+        self.wall_started = time.time()
+
+    def elapsed_ms(self) -> int:
+        return int((time.monotonic() - self.started) * 1000)
 
     def step(
         self,
@@ -351,16 +419,21 @@ class _Trace:
         row_count: int | None = None,
         is_error: bool = False,
         latency_ms: int = 0,
+        offset_ms: int | None = None,
     ) -> None:
+        """Record a finished step. Its start offset defaults to now minus its duration."""
         self.count += 1
+        if offset_ms is None:
+            offset_ms = max(0, self.elapsed_ms() - latency_ms)
         input_text = input_value if isinstance(input_value, str) else json.dumps(input_value, default=str)
         output_text = output if isinstance(output, str) or output is None else json.dumps(output, default=str)
         if kind == "tool":
+            self.data_used |= name in DATA_TOOLS and bool(row_count) and not is_error
             self._partial.append({"tool": name, "input": input_value, "output": (output_text or "")[:2000]})
         with self.connection:
             self.connection.execute(
-                "INSERT INTO agent_steps (agent_run_id, step, kind, name, input, output, row_count, is_error, latency_ms) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO agent_steps (agent_run_id, step, kind, name, input, output, row_count, is_error, "
+                "latency_ms, offset_ms) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     self.agent_run_id,
                     self.count,
@@ -371,6 +444,7 @@ class _Trace:
                     row_count,
                     int(is_error),
                     latency_ms,
+                    offset_ms,
                 ),
             )
 
@@ -388,7 +462,7 @@ def load_trace(connection: sqlite3.Connection, trace_id: str) -> dict | None:
     steps = [
         dict(row)
         for row in connection.execute(
-            "SELECT step, kind, name, input, output, row_count, is_error, latency_ms FROM agent_steps "
+            "SELECT step, kind, name, input, output, row_count, is_error, latency_ms, offset_ms FROM agent_steps "
             "WHERE agent_run_id = ? ORDER BY step",
             (agent_run_id,),
         )

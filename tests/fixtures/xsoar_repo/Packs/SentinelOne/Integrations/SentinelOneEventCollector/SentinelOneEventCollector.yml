@@ -1,0 +1,26 @@
+category: Analytics & SIEM
+commonfields:
+  id: SentinelOneEventCollector
+  version: -1
+configuration:
+- display: Server URL
+  name: url
+  required: true
+  type: 0
+- displaypassword: API Token
+  name: credentials
+  hiddenusername: true
+  type: 9
+description: SentinelOne event collector for activities, threats and alerts.
+display: SentinelOne Event Collector
+name: SentinelOneEventCollector
+script:
+  commands:
+  - description: Gets events from SentinelOne.
+    name: sentinelone-get-events
+  isfetchevents: true
+  script: '-'
+  subtype: python3
+  type: python
+marketplaces:
+- marketplacev2

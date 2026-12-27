@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from atlas.config import AtlasConfig, OnboardedConfig, SourceConfig, load_config
+from atlas.config import AtlasConfig, GatewaySettings, OnboardedConfig, SourceConfig, load_config
 from tests import onboarding_helpers
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +21,8 @@ def sentinel_repo(tmp_path: Path) -> Path:
 @pytest.fixture
 def atlas_config(tmp_path: Path, sentinel_repo: Path) -> AtlasConfig:
     config = load_config(PROJECT_ROOT / "config", tmp_path / "data", OnboardedConfig())
+    config.llm.provider = "anthropic"  # FakeSDK imitates this SDK; gateway tests switch by environment
+    config.llm.gateway = GatewaySettings()  # defaults, whatever the shipped config turns on
     config.sources = [
         SourceConfig(
             name="sentinel_fixture",

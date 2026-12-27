@@ -12,7 +12,7 @@ import pytest
 from openai.types.chat import ChatCompletion
 
 from atlas.agent.loop import Agent, AgentUnavailableError, load_trace
-from atlas.config import LLMConfig
+from atlas.config import LLMConfig, load_config
 from atlas.llm.client import LLMClient, LLMError, LLMUnavailable
 from atlas.llm.gap_fill import GapFillStage
 from atlas.llm.gateway import (
@@ -340,3 +340,9 @@ def test_unreadable_certificate(ingested, gateway_env, tmp_path: Path) -> None:
     gateway_env.setenv("ATLAS_GATEWAY_CA_BUNDLE", str(tmp_path / "missing.crt"))
     with pytest.raises(AgentUnavailableError, match="ATLAS_GATEWAY_CA_BUNDLE"):
         Agent(config, db_path).ask("x")
+
+
+def test_shipped_config_uses_the_gateway(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("ATLAS_LLM_PROVIDER", raising=False)
+    config = load_config(Path(__file__).resolve().parents[1] / "config", tmp_path)
+    assert config.llm.active_provider() == "gateway"

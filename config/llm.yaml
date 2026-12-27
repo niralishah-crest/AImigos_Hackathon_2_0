@@ -6,7 +6,7 @@
 #                against your Claude Code plan; the cost_usd figures are then API-equivalent estimates.
 #   gateway      An OpenAI-compatible gateway serving Claude. Set ATLAS_GATEWAY_* in .env (see .env.example).
 # ATLAS_LLM_PROVIDER (environment or .env) overrides this for one machine.
-provider: anthropic
+provider: gateway
 
 claude_code:
   command: claude                # or the full path to the claude executable
@@ -14,9 +14,9 @@ claude_code:
 
 gateway:
   timeout_seconds: 120           # per request
-  # Turn these on only after `python scripts/gateway_probe.py` shows that the gateway supports them.
-  send_effort: false             # pass agent/extraction effort as reasoning_effort
-  prompt_cache: false            # cache the system prompt; cuts the cost of multi-step questions
+  # Both confirmed with scripts/gateway_probe.py on 2026-12-27. Run it again if the gateway changes.
+  send_effort: true              # pass agent/extraction effort as reasoning_effort
+  prompt_cache: true             # cache the system prompt; cuts the cost of multi-step questions
 
 models:
   agent: claude-sonnet-5-5       # Q&A agent (tool loop)

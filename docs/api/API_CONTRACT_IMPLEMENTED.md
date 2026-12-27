@@ -28,7 +28,7 @@ The backend on branch `all-stages-ui` implements the frontend contract, [Fronten
 | `ATLAS_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to call the API |
 | `ATLAS_CORS_ORIGIN_REGEX` | none | Extra allowed origins as a regex, e.g. `https://atlas-ui-.*\.vercel\.app` for Vercel previews |
 | `ATLAS_DISABLE_INDEXING` | off | `1` makes `POST /api/index-runs` return 400 (for hosts that can't run ingest) |
-| `ATLAS_LLM_PROVIDER` | from `config/llm.yaml` | `anthropic` or `claude_code` |
+| `ATLAS_LLM_PROVIDER` | from `config/llm.yaml` | `anthropic`, `claude_code` or `gateway` |
 
 ## Where the implementation differs from the contract
 

@@ -2,9 +2,10 @@
 
 Every call is logged to `llm_calls` (tokens, cost, latency, prompt hash). Extraction calls are
 cached by prompt hash in `llm_cache`, so re-running unchanged gaps costs no tokens.
-Two providers (config `llm.provider`, or ATLAS_LLM_PROVIDER):
+Three providers (config `llm.provider`, or ATLAS_LLM_PROVIDER):
 - anthropic: the Anthropic SDK. Credentials from `ant auth login`, or ANTHROPIC_API_KEY (e.g. from .env).
 - claude_code: the local `claude -p` CLI with the user's Claude Code login (see atlas.llm.claude_code).
+- gateway: an OpenAI-compatible gateway serving Claude, set up with ATLAS_GATEWAY_* (see atlas.llm.gateway).
 """
 
 import hashlib
@@ -17,7 +18,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from atlas.config import LLMConfig
+from atlas.config import AgentSettings, ExtractionSettings, LLMConfig
+from atlas.llm import gateway
 from atlas.llm.claude_code import (
     ClaudeCodeError,
     ClaudeCodeUnavailable,
@@ -94,9 +96,12 @@ class LLMClient:
     @property
     def sdk(self) -> Any:
         if self._sdk is None:
-            import anthropic
+            if self.provider == "gateway":
+                self._sdk = gateway.create_client(self.config.gateway.timeout_seconds)
+            else:
+                import anthropic
 
-            self._sdk = anthropic.Anthropic()
+                self._sdk = anthropic.Anthropic()
         return self._sdk
 
     @property
@@ -130,14 +135,29 @@ class LLMClient:
             return data
 
         started = time.monotonic()
-        response = self._call(
-            self.sdk.messages.create,
-            model=model,
-            max_tokens=settings.max_tokens,
-            system=system,
-            messages=[{"role": "user", "content": user}],
-            output_config={"effort": settings.effort, "format": {"type": "json_schema", "schema": schema}},
-        )
+        messages = [{"role": "user", "content": user}]
+        if self.provider == "gateway":
+            response = self._send_to_gateway(
+                model,
+                settings,
+                messages=gateway.to_openai_messages(system, messages, cache_system=False),
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {"name": "result", "strict": True, "schema": schema},
+                },
+            )
+        else:
+            response = self._call(
+                self.sdk.messages.create,
+                model=model,
+                max_tokens=settings.max_tokens,
+                system=system,
+                messages=messages,
+                output_config={
+                    "effort": settings.effort,
+                    "format": {"type": "json_schema", "schema": schema},
+                },
+            )
         latency_ms = int((time.monotonic() - started) * 1000)
         tokens_in, tokens_out, cache_write, cache_read = _usage(response)
         text = _text_of(response)
@@ -161,6 +181,12 @@ class LLMClient:
         try:
             data = json.loads(text)
         except json.JSONDecodeError as error:
+            if self.provider == "gateway":
+                # A complete reply that isn't JSON means the gateway ignored the schema. Every call would
+                # fail the same way, so stop the run instead of rejecting each item.
+                raise LLMUnavailable(
+                    "The AI gateway did not return JSON. Run scripts/gateway_probe.py."
+                ) from error
             raise LLMError(f"{purpose}: invalid JSON ({error})") from error
 
         with self.connection:
@@ -235,23 +261,16 @@ class LLMClient:
     def agent_turn(self, system: str, messages: list, tools: list[dict]) -> Any:
         model = self.config.models.agent
         settings = self.config.agent
-        kwargs: dict[str, Any] = {
-            "model": model,
-            "max_tokens": settings.max_tokens,
-            # System prompt and tools never change between questions: cache them.
-            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            "tools": tools,
-            "messages": messages,
-            "output_config": {"effort": settings.effort},
-        }
-        if settings.fallbacks:
-            create = self.sdk.beta.messages.create
-            kwargs.update(betas=[FALLBACK_BETA], fallbacks=settings.fallbacks)
-        else:
-            create = self.sdk.messages.create
-
         started = time.monotonic()
-        response = self._call(create, **kwargs)
+        if self.provider == "gateway":
+            response = self._send_to_gateway(
+                model,
+                settings,
+                messages=gateway.to_openai_messages(system, messages, self.config.gateway.prompt_cache),
+                tools=gateway.to_openai_tools(tools),
+            )
+        else:
+            response = self._anthropic_turn(model, system, messages, tools)
         latency_ms = int((time.monotonic() - started) * 1000)
         tokens_in, tokens_out, cache_write, cache_read = _usage(response)
         prompt_hash = hashlib.sha256(json.dumps(messages[-1], default=str).encode()).hexdigest()
@@ -269,7 +288,37 @@ class LLMClient:
         )
         return response
 
+    def _anthropic_turn(self, model: str, system: str, messages: list, tools: list[dict]) -> Any:
+        settings = self.config.agent
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "max_tokens": settings.max_tokens,
+            # System prompt and tools never change between questions: cache them.
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            "tools": tools,
+            "messages": messages,
+            "output_config": {"effort": settings.effort},
+        }
+        if settings.fallbacks:
+            create = self.sdk.beta.messages.create
+            kwargs.update(betas=[FALLBACK_BETA], fallbacks=settings.fallbacks)
+        else:
+            create = self.sdk.messages.create
+        return self._call(create, **kwargs)
+
     # Internals ------------------------------------------------------------------------
+
+    def _send_to_gateway(
+        self, model: str, settings: AgentSettings | ExtractionSettings, **request: Any
+    ) -> Any:
+        if self.config.gateway.send_effort:
+            request["reasoning_effort"] = settings.effort
+        try:
+            return gateway.send(self.sdk, model, max_tokens=settings.max_tokens, **request)
+        except gateway.GatewayUnavailable as error:
+            raise LLMUnavailable(str(error)) from error
+        except gateway.GatewayFormatError as error:
+            raise LLMError(str(error)) from error
 
     def _call(self, create: Any, **kwargs: Any) -> Any:
         try:

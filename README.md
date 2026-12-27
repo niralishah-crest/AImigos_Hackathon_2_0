@@ -15,6 +15,24 @@ uv run pytest           # tests (offline; they use tests/fixtures)
 
 `atlas ingest --source sentinel` limits the run to one source. `--force` re-processes units even if they're unchanged.
 
+## Choosing the LLM provider
+
+Copy `.env.example` to `.env` (gitignored) and set `ATLAS_LLM_PROVIDER`:
+
+| Value | Uses |
+|---|---|
+| `anthropic` (default) | Anthropic SDK with `ANTHROPIC_API_KEY`, or `ant auth login` |
+| `claude_code` | The local `claude` CLI and its login |
+| `gateway` | An OpenAI-compatible gateway that serves Claude, through the OpenAI SDK |
+
+For `gateway`, also set `ATLAS_GATEWAY_URL` (ending in `/v1`), `ATLAS_GATEWAY_API_KEY`, `ATLAS_GATEWAY_MODEL_PREFIX` and `ATLAS_GATEWAY_CA_BUNDLE` (path to the CA certificate file). Then check what the gateway supports:
+
+```bash
+uv run python scripts/gateway_probe.py
+```
+
+If the effort or prompt-caching check passes, you can turn on `send_effort` or `prompt_cache` in `config/llm.yaml`. Model names in that file stay as `claude-*`; the prefix is added when a request is sent.
+
 ## Adding data
 
 Edit [config/sources.yaml](config/sources.yaml) and re-run `atlas ingest`. Only new or changed units are processed.

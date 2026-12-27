@@ -1,0 +1,20 @@
+{
+  "Name": "Acme Falcon",
+  "Author": "Test - test@example.com",
+  "Description": "The [Acme Falcon](https://example.com) solution ingests alerts.",
+  "Data Connectors": [
+    "Data Connectors/AcmeCcf/Acme_Definition.json"
+  ],
+  "Analytic Rules": [
+    "Analytic Rules/CriticalAlert.yaml"
+  ],
+  "XDR Detections": [
+    "XDR Detections/CriticalAlert.yaml"
+  ],
+  "Playbooks": [
+    "Playbooks/AcmeConnector/azuredeploy.json",
+    "Playbooks/Acme-ContainHost/azuredeploy.json"
+  ],
+  "Metadata": "SolutionMetadata.json",
+  "Version": "2.0.0"
+}

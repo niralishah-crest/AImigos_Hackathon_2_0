@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Literal
+from typing import Literal, get_args
 
 import yaml
 from pydantic import BaseModel, Field
@@ -103,7 +103,7 @@ class ExtractionSettings(BaseModel):
     run_token_budget: int = 400000
 
 
-Provider = Literal["anthropic", "claude_code"]
+Provider = Literal["anthropic", "claude_code", "gateway"]
 PROVIDER_ENV = "ATLAS_LLM_PROVIDER"
 
 
@@ -114,11 +114,21 @@ class ClaudeCodeSettings(BaseModel):
     timeout_seconds: int = 600
 
 
+class GatewaySettings(BaseModel):
+    """Settings for provider `gateway`. The URL, key, model prefix and CA file come from ATLAS_GATEWAY_*."""
+
+    timeout_seconds: int = 120
+    send_effort: bool = False
+    prompt_cache: bool = False
+
+
 class LLMConfig(BaseModel):
     # anthropic: the Anthropic SDK (`ant auth login` or ANTHROPIC_API_KEY).
-    # claude_code: `claude -p` with your Claude Code login. ATLAS_LLM_PROVIDER overrides this.
+    # claude_code: `claude -p` with your Claude Code login.
+    # gateway: an OpenAI-compatible gateway that serves Claude. ATLAS_LLM_PROVIDER overrides this.
     provider: Provider = "anthropic"
     claude_code: ClaudeCodeSettings = Field(default_factory=ClaudeCodeSettings)
+    gateway: GatewaySettings = Field(default_factory=GatewaySettings)
     models: LLMModels = Field(default_factory=LLMModels)
     agent: AgentSettings = Field(default_factory=AgentSettings)
     extraction: ExtractionSettings = Field(default_factory=ExtractionSettings)
@@ -126,10 +136,10 @@ class LLMConfig(BaseModel):
 
     def active_provider(self) -> Provider:
         value = os.environ.get(PROVIDER_ENV, "").strip().lower().replace("-", "_")
-        if value in ("anthropic", "claude_code"):
+        if value in get_args(Provider):
             return value  # type: ignore[return-value]
         if value:
-            raise ValueError(f"{PROVIDER_ENV} must be 'anthropic' or 'claude_code', not {value!r}")
+            raise ValueError(f"{PROVIDER_ENV} must be one of {', '.join(get_args(Provider))}, not {value!r}")
         return self.provider
 
     def cost(

@@ -4,12 +4,19 @@
 #   anthropic    Anthropic SDK. Run `ant auth login`, or put ANTHROPIC_API_KEY in .env (gitignored).
 #   claude_code  The local `claude -p` CLI with your Claude Code login (no API key). Usage counts
 #                against your Claude Code plan; the cost_usd figures are then API-equivalent estimates.
+#   gateway      An OpenAI-compatible gateway serving Claude. Set ATLAS_GATEWAY_* in .env (see .env.example).
 # ATLAS_LLM_PROVIDER (environment or .env) overrides this for one machine.
 provider: anthropic
 
 claude_code:
   command: claude                # or the full path to the claude executable
   timeout_seconds: 600           # per call (one agent question is one call)
+
+gateway:
+  timeout_seconds: 120           # per request
+  # Turn these on only after `python scripts/gateway_probe.py` shows that the gateway supports them.
+  send_effort: false             # pass agent/extraction effort as reasoning_effort
+  prompt_cache: false            # cache the system prompt; cuts the cost of multi-step questions
 
 models:
   agent: claude-sonnet-5-5       # Q&A agent (tool loop)

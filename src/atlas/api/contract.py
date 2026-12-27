@@ -326,9 +326,23 @@ def runs(connection: sqlite3.Connection, kind: str | None, limit: int) -> list[d
                 "llm_calls": row["llm_call_count"],
                 "tokens": row["tokens_in"] + row["tokens_out"],
                 "cost_usd": round(row["cost_usd"] or 0.0, 6),
+                **({} if is_agent else _index_outcome(row)),
             }
         )
     return result
+
+
+def _index_outcome(run: sqlite3.Row) -> dict:
+    new = column(run, "units_new", 0)
+    return {
+        "counts": {
+            "new": new,
+            "changed": max(0, run["units_changed"] - new),
+            "skipped": run["units_skipped"],
+            "failed": run["units_failed"],
+        },
+        "failures": json.loads(column(run, "failures", "[]")),
+    }
 
 
 def _index_label(run: sqlite3.Row) -> str:
@@ -338,7 +352,9 @@ def _index_label(run: sqlite3.Row) -> str:
         names = json.loads(run["sources"] or "[]")
     except json.JSONDecodeError:
         names = []
-    target = ", ".join(names) if names else "all sources"
+    if not names:  # a product was added or changed without anything new to fetch
+        return "Update product links"
+    target = ", ".join(names)
     return f"Ingest {target}: {run['units_changed']} changed, {run['units_skipped']} skipped"
 
 

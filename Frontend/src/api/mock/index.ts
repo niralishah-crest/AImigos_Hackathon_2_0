@@ -10,6 +10,7 @@ import type {
   TraceStep,
 } from '../../types/api'
 import { matchAnswer } from './answers'
+import { onboardingMock } from './onboarding'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const uid = () => Math.random().toString(36).slice(2, 10)
@@ -195,6 +196,7 @@ export const mockApi = {
     await wait(400)
     return { run_id: `ir_${uid()}` }
   },
+  ...onboardingMock((run) => runs.unshift(run)),
   async runs(kind?: 'index' | 'agent') {
     await wait(200)
     return kind ? runs.filter((r) => r.kind === kind) : runs

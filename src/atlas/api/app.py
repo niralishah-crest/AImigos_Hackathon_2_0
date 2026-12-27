@@ -8,7 +8,8 @@ Errors use the contract's body, `{"error": {"code", "message"}}`, on every route
 Environment:
 - ATLAS_CORS_ORIGINS: comma-separated origins allowed to call the API (default: the Vite dev server).
 - ATLAS_CORS_ORIGIN_REGEX: optional regex for more origins, e.g. Vercel preview URLs.
-- ATLAS_DISABLE_INDEXING=1: refuse `POST /api/index-runs` (for hosts that can't run ingest).
+- ATLAS_DISABLE_INDEXING=1: refuse `POST /api/index-runs` and adding products or sources (for hosts that
+  can't run ingest).
 - ATLAS_ASK_PER_MINUTE: questions per client per minute; ATLAS_ASK_PER_DAY: questions per day in total
   (default: no limit).
 """
@@ -30,7 +31,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from atlas.agent.loop import Agent, AgentAnswer, AgentUnavailableError, load_trace
 from atlas.agent.tools import connect_read_only
-from atlas.api import contract
+from atlas.api import contract, onboarding
+from atlas.api.onboarding import Prepare, indexing_disabled
 from atlas.api.rate_limit import AskRateLimiter
 from atlas.config import AtlasConfig
 from atlas.store import repository
@@ -241,7 +243,7 @@ def create_app(config: AtlasConfig, db_path: Path, agent: Asker | None = None) -
 
     @app.post("/api/index-runs", status_code=202)
     def api_index_runs(request: IndexRunRequest) -> JSONResponse:
-        if os.environ.get("ATLAS_DISABLE_INDEXING", "").strip() in ("1", "true", "yes"):
+        if indexing_disabled():
             return error_body(
                 400, "Indexing is disabled on this deployment. Run `atlas ingest` and redeploy."
             )
@@ -250,24 +252,36 @@ def create_app(config: AtlasConfig, db_path: Path, agent: Asker | None = None) -
         unknown = [name for name in names if name not in known]
         if unknown:
             return error_body(400, f"Unknown source: {', '.join(unknown)}. Sources: {', '.join(known)}")
+        return start_run(lambda: (names, lambda: None))
+
+    def start_run(prepare: Prepare) -> JSONResponse:
+        """Take the index lock, prepare, and index in the background. A failure to start undoes `prepare`."""
         if not index_lock.acquire(blocking=False):
             return error_body(400, "An indexing run is already in progress. Wait for it to finish.")
+        undo = None
         try:
+            names, undo = prepare()
             connection = repository.connect(db_path)
             try:
                 repository.init_schema(connection)
                 run_id = repository.start_run(connection, "ingest", names)
             finally:
                 connection.close()
+            thread = threading.Thread(
+                target=_index_in_background, args=(config, db_path, names, run_id, index_lock), daemon=True
+            )
+            thread.start()
         except Exception:
-            index_lock.release()
+            try:
+                if undo:
+                    undo()
+            finally:
+                index_lock.release()
             raise
-        thread = threading.Thread(
-            target=_index_in_background, args=(config, db_path, names, run_id, index_lock), daemon=True
-        )
         app.state.index_threads.append(thread)
-        thread.start()
         return JSONResponse(status_code=202, content={"run_id": f"ir_{run_id}"})
+
+    onboarding.register(app, config, db_path, start_run, error_body)
 
     # Earlier shapes, used by the built-in page ------------------------------------------------
 

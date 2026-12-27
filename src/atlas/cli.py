@@ -216,7 +216,8 @@ def main(argv: list[str] | None = None) -> int:
             for failure in report.failures:
                 print(f"  failed: {failure}")
             if args.fill_gaps:
-                return _fill_gaps(config, connection, None)
+                return max(_fill_gaps(config, connection, None), int(bool(report.failed_sources)))
+            return int(bool(report.failed_sources))
         elif args.command == "fill-gaps":
             return _fill_gaps(config, connection, args.limit)
         elif args.command == "prioritise":

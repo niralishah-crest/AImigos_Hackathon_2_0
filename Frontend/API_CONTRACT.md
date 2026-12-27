@@ -383,6 +383,24 @@ Response `202`:
 
 The run should then show up in `GET /api/runs` with `status: "running"`.
 
+## Onboarding
+
+Behind the **Add** forms on the Sources page. Types: `OnboardingInfo`, `ProductPreview`, `RepositoryPreview` and `SourceChoice` in `src/types/api.ts`.
+
+| Method and path | Request | Response |
+|---|---|---|
+| GET `/api/onboarding` | | `enabled`, `formats`, `categories`, `products` |
+| POST `/api/products/preview` | `{ "name", "vendor", "aliases" }` | `200` with matches per platform and name conflicts |
+| POST `/api/products` | the same, plus `"selections": [{ "source", "name" }]` | `202 { "run_id" }` |
+| POST `/api/sources/preview` | `{ "url" }` | `200` with the detected formats and integrations |
+| POST `/api/sources` | `{ "url", "parser", "platform", "category", "units" }` | `202 { "run_id" }` |
+
+- Previews save nothing.
+- A platform's `error` means it could not be searched. Show it as "couldn't check", never as "no match".
+- A selected integration is linked to the product. One listed but not selected keeps its current product.
+- `units: null` means every integration.
+- Errors are `400 bad_request`: a name that belongs to another product, an unsupported repository, adding turned off, or a run already in progress.
+
 ## GET `/api/runs`
 
 Query: `kind=index` or `kind=agent`. Leave it out to get both. Newest first.
@@ -419,6 +437,7 @@ Query: `kind=index` or `kind=agent`. Leave it out to get both. Newest first.
 - `label`: the question for `agent` runs, a short description of the sources for `index` runs.
 - `id` must work with `GET /api/traces/{id}`. For agent runs, use the same id as `trace_id` in `/ask`.
 - `tokens` is input plus output.
+- `index` runs also have `counts` (`new`, `changed`, `skipped`, `failed`) and `failures`, a list of messages.
 
 ## GET `/api/traces/{trace_id}`
 

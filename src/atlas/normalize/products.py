@@ -60,7 +60,11 @@ class ProductResolver:
 
         best_alias, best_score = None, 0.0
         for alias in self._alias_to_product:
-            score = SequenceMatcher(None, name, alias).ratio()
+            matcher = SequenceMatcher(None, name, alias)
+            # Cheap upper bounds: most aliases can't reach the threshold, and ratio() is slow.
+            if matcher.real_quick_ratio() < FUZZY_THRESHOLD or matcher.quick_ratio() < FUZZY_THRESHOLD:
+                continue
+            score = matcher.ratio()
             if score > best_score:
                 best_alias, best_score = alias, score
         if best_alias and best_score >= FUZZY_THRESHOLD:

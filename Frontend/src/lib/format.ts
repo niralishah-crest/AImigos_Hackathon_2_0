@@ -2,6 +2,8 @@ const nf = new Intl.NumberFormat('en-US')
 
 export const fmtInt = (n: number) => nf.format(n)
 
+export const fmtCount = (n: number, one: string) => `${fmtInt(n)} ${one}${n === 1 ? '' : 's'}`
+
 export function fmtCost(usd: number) {
   if (usd === 0) return '$0'
   if (usd < 0.01) return `$${usd.toFixed(4)}`

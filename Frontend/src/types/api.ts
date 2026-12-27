@@ -216,6 +216,9 @@ export interface RunSummary {
   llm_calls: number
   tokens: number
   cost_usd: number
+  /** Index runs only */
+  counts?: { new: number; changed: number; skipped: number; failed: number }
+  failures?: string[]
 }
 
 export type TraceStepType = 'plan' | 'tool' | 'llm' | 'parse' | 'cache'
@@ -251,4 +254,66 @@ export interface Trace {
 
 export interface ApiError {
   error: { code: string; message: string }
+}
+
+/* Onboarding: adding target products and sources */
+
+export interface OnboardingInfo {
+  enabled: boolean
+  formats: { parser: string; label: string }[]
+  categories: Category[]
+  products: { name: string; vendor: string | null; aliases: string[] }[]
+}
+
+export interface ProductDraft {
+  name: string
+  vendor: string | null
+  aliases: string[]
+}
+
+export interface ProductMatch {
+  source: string
+  platform: string
+  /** Folder, repository or, for Splunkbase, search term */
+  name: string
+  title: string
+  status: 'new' | 'indexed' | 'unassigned' | 'other_product'
+  selected: boolean
+  reason: string
+  current_product: string | null
+  apps: { uid: string; title: string; product: string | null }[]
+}
+
+export interface ProductPreview {
+  product: ProductDraft
+  exists: boolean
+  conflicts: { name: string; product: string }[]
+  platforms: { source: string; platform: string; matches: ProductMatch[]; error: string | null }[]
+}
+
+export interface RepositoryFormat {
+  parser: string
+  label: string
+  platform: string
+  category: Category
+  units_root: string
+  units: { name: string; indexed: boolean }[]
+  sample: { name: string; use_cases: number; endpoints: number; field_mappings: number } | null
+}
+
+export interface RepositoryPreview {
+  url: string
+  branch: string | null
+  existing: { source: string; indexes_everything: boolean } | null
+  supported: string[]
+  formats: RepositoryFormat[]
+}
+
+export interface SourceChoice {
+  url: string
+  parser: string
+  platform: string
+  category: Category
+  /** null means every integration */
+  units: string[] | null
 }

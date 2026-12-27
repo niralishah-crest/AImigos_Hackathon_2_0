@@ -2,9 +2,14 @@ import type {
   AskRequest,
   AskResponse,
   DataSource,
+  OnboardingInfo,
   Overview,
+  ProductDraft,
+  ProductPreview,
+  RepositoryPreview,
   RunSummary,
   SampleQuestionGroup,
+  SourceChoice,
   Trace,
 } from '../types/api'
 import { mockApi } from './mock'
@@ -72,6 +77,26 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ source_ids: sourceId ? [sourceId] : null }),
     })
+  },
+  onboarding(): Promise<OnboardingInfo> {
+    if (usingMock) return mockApi.onboarding()
+    return request('/api/onboarding')
+  },
+  previewProduct(draft: ProductDraft): Promise<ProductPreview> {
+    if (usingMock) return mockApi.previewProduct(draft)
+    return request('/api/products/preview', { method: 'POST', body: JSON.stringify(draft) })
+  },
+  addProduct(draft: ProductDraft, selections: { source: string; name: string }[]): Promise<{ run_id: string }> {
+    if (usingMock) return mockApi.add(selections.length)
+    return request('/api/products', { method: 'POST', body: JSON.stringify({ ...draft, selections }) })
+  },
+  previewSource(url: string): Promise<RepositoryPreview> {
+    if (usingMock) return mockApi.previewSource(url)
+    return request('/api/sources/preview', { method: 'POST', body: JSON.stringify({ url }) })
+  },
+  addSource(choice: SourceChoice): Promise<{ run_id: string }> {
+    if (usingMock) return mockApi.add(choice.units?.length ?? 3)
+    return request('/api/sources', { method: 'POST', body: JSON.stringify(choice) })
   },
   runs(kind?: 'index' | 'agent'): Promise<RunSummary[]> {
     if (usingMock) return mockApi.runs(kind)

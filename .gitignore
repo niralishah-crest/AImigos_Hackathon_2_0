@@ -5,7 +5,7 @@ __pycache__/
 .ruff_cache/
 
 # Pipeline data: cloned sources and the generated database
-data/
+/data/
 
 # Private notes
 docs/notes/

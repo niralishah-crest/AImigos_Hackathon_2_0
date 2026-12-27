@@ -9,6 +9,7 @@ as <uid>/app.json (app packages need a Splunk login, so only catalogue data is a
 import http.client
 import json
 import logging
+import os
 import shutil
 import subprocess
 import time
@@ -30,10 +31,15 @@ class AcquireError(Exception):
 class AcquiredSource:
     root: Path
     commit_sha: str | None
+    failures: tuple[str, ...] = ()
 
 
 # Sentinel paths are deep; without longpaths, Windows checkouts fail past 260 characters.
-_GIT_OPTIONS = ["-c", "core.longpaths=true"]
+# Links are checked out as plain text files: in a repository a user pasted, one could point outside it.
+GIT_OPTIONS = ["-c", "core.longpaths=true", "-c", "core.symlinks=false"]
+# Never wait for a login: a background run would hold the index lock for good. Stored credentials still work.
+GIT_ENV = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GIT_ASKPASS": "", "SSH_ASKPASS": ""}
+GIT_TIMEOUT_SECONDS = 30 * 60
 
 
 # Network failures worth retrying (a dropped connection, DNS loss, a truncated transfer).
@@ -50,11 +56,25 @@ _TRANSIENT_GIT_ERRORS = (
 NETWORK_ATTEMPTS = 3
 
 
-def _git(*args: str, cwd: Path | None = None) -> str:
+def _git(*args: str, cwd: Path | None = None, stdin: str | None = None) -> str:
     for attempt in range(1, NETWORK_ATTEMPTS + 1):
-        result = subprocess.run(
-            ["git", *_GIT_OPTIONS, *args], cwd=cwd, capture_output=True, text=True, check=False
-        )
+        try:
+            result = subprocess.run(
+                ["git", *GIT_OPTIONS, *args],
+                cwd=cwd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                timeout=GIT_TIMEOUT_SECONDS,
+                env={**os.environ, **GIT_ENV},
+                **({"stdin": subprocess.DEVNULL} if stdin is None else {"input": stdin}),
+            )
+        except subprocess.TimeoutExpired as error:
+            raise AcquireError(
+                f"git {args[0]} took longer than {GIT_TIMEOUT_SECONDS // 60} minutes"
+            ) from error
         if result.returncode == 0:
             return result.stdout.strip()
         error = result.stderr.strip()
@@ -83,6 +103,13 @@ def sparse_patterns(source: SourceConfig) -> list[str]:
         else:
             patterns.append(f"!{glob}")
     return patterns
+
+
+def _set_sparse(target: Path, sparse_args: list[str]) -> None:
+    """Patterns go through stdin: a long selection exceeds the Windows command-line limit."""
+    options = [arg for arg in sparse_args if arg.startswith("--")]
+    patterns = [arg for arg in sparse_args if not arg.startswith("--")]
+    _git("sparse-checkout", "set", *options, "--stdin", cwd=target, stdin="\n".join(patterns) + "\n")
 
 
 def acquire(source: SourceConfig, raw_dir: Path) -> AcquiredSource:
@@ -114,7 +141,7 @@ def acquire(source: SourceConfig, raw_dir: Path) -> AcquiredSource:
             source.repo,
             str(target),
         )
-        _git("sparse-checkout", "set", "--no-cone", *patterns, cwd=target)
+        _set_sparse(target, ["--no-cone", *patterns])
         _git("checkout", source.branch, cwd=target)
     else:
         _update(target, source.branch, ["--no-cone", *patterns])
@@ -132,7 +159,7 @@ def _update(target: Path, branch: str, sparse_args: list[str]) -> None:
     wanted = [arg for arg in sparse_args if not arg.startswith("--")]
     current = _git("sparse-checkout", "list", cwd=target).splitlines()
     if sorted(current) != sorted(wanted):  # cone mode lists folders sorted
-        _git("sparse-checkout", "set", *sparse_args, cwd=target)
+        _set_sparse(target, sparse_args)
     _git("fetch", "--depth", "1", "origin", branch, cwd=target)
     if _git("rev-parse", "HEAD", cwd=target) != _git("rev-parse", "FETCH_HEAD", cwd=target):
         _git("reset", "--hard", "FETCH_HEAD", cwd=target)
@@ -141,6 +168,7 @@ def _update(target: Path, branch: str, sparse_args: list[str]) -> None:
 def _acquire_multi(source: SourceConfig, target: Path) -> AcquiredSource:
     """Shallow-clone or update each repository; a repository that fails is logged and skipped."""
     owner = source.repo.rstrip("/")
+    failures = []
     target.mkdir(parents=True, exist_ok=True)
     for name in source.repos:
         checkout = target / name
@@ -153,23 +181,24 @@ def _acquire_multi(source: SourceConfig, target: Path) -> AcquiredSource:
                 _git("clone", "--depth", "1", f"{owner}/{name}.git", str(checkout))
         except AcquireError as error:
             logger.warning("Skipping repository %s: %s", name, error)
-    return AcquiredSource(root=target, commit_sha=None)
+            failures.append(f"{name}: {error}")
+    return AcquiredSource(root=target, commit_sha=None, failures=tuple(failures))
 
 
 # Change on every visit to Splunkbase; left out so an unchanged app keeps its content hash.
 _SPLUNKBASE_VOLATILE = {"download_count", "install_count", "updated_time"}
 
 
-def _splunkbase_get(url: str) -> dict:
+def _splunkbase_get(url: str, attempts: int = NETWORK_ATTEMPTS, timeout: int = 60) -> dict:
     request = urllib.request.Request(
         url, headers={"Accept": "application/json", "User-Agent": "integration-atlas"}
     )
-    for attempt in range(1, NETWORK_ATTEMPTS + 1):
+    for attempt in range(1, attempts + 1):
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (fixed https URL)
+            with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (fixed https URL)
                 return json.loads(response.read())
         except (OSError, http.client.HTTPException, ValueError) as error:
-            if attempt == NETWORK_ATTEMPTS:
+            if attempt == attempts:
                 raise OSError(str(error)) from error
             logger.warning("Splunkbase request failed (attempt %d), retrying: %s", attempt, error)
             time.sleep(5 * attempt)
@@ -191,27 +220,35 @@ def splunkbase_matches(app: dict, query: str, app_types: list[str]) -> bool:
     )
 
 
+def splunkbase_search(
+    source: SourceConfig, query: str, attempts: int = NETWORK_ATTEMPTS, timeout: int = 60
+) -> list[dict]:
+    """Every app record the source would index for one search term."""
+    apps = []
+    offset = 0
+    while True:
+        params = urllib.parse.urlencode(
+            {"query": query, "limit": 50, "offset": offset, "include": "releases,categories,created_by"}
+        )
+        page = _splunkbase_get(f"{source.repo.rstrip('/')}/app/?{params}", attempts, timeout)
+        results = page.get("results", [])
+        apps += [app for app in results if splunkbase_matches(app, query, source.app_types)]
+        offset += len(results)
+        if not results or offset >= page.get("total", 0):
+            return apps
+
+
 def _acquire_splunkbase(source: SourceConfig, target: Path) -> AcquiredSource:
-    base = source.repo.rstrip("/")
     apps: dict[str, dict] = {}
     for query in source.queries:
-        offset = 0
-        while True:
-            params = urllib.parse.urlencode(
-                {"query": query, "limit": 50, "offset": offset, "include": "releases,categories,created_by"}
-            )
-            try:
-                page = _splunkbase_get(f"{base}/app/?{params}")
-            except OSError as error:
-                raise AcquireError(f"Splunkbase search for '{query}' failed: {error}") from error
-            for app in page.get("results", []):
-                if splunkbase_matches(app, query, source.app_types):
-                    record = {key: value for key, value in app.items() if key not in _SPLUNKBASE_VOLATILE}
-                    record["matched_query"] = query
-                    apps.setdefault(str(app["uid"]), record)
-            offset += len(page.get("results", []))
-            if not page.get("results") or offset >= page.get("total", 0):
-                break
+        try:
+            found = splunkbase_search(source, query)
+        except OSError as error:
+            raise AcquireError(f"Splunkbase search for '{query}' failed: {error}") from error
+        for app in found:
+            record = {key: value for key, value in app.items() if key not in _SPLUNKBASE_VOLATILE}
+            record["matched_query"] = query
+            apps.setdefault(str(app["uid"]), record)
 
     target.mkdir(parents=True, exist_ok=True)
     for stale in [child for child in target.iterdir() if child.is_dir() and child.name not in apps]:
@@ -252,7 +289,7 @@ def _acquire_cone(source: SourceConfig, target: Path) -> AcquiredSource:
             source.repo,
             str(target),
         )
-        _git("sparse-checkout", "set", "--cone", "--sparse-index", *folders, cwd=target)
+        _set_sparse(target, ["--cone", "--sparse-index", *folders])
         _git("checkout", source.branch, cwd=target)
     else:
         _update(target, source.branch, ["--cone", "--sparse-index", *folders])

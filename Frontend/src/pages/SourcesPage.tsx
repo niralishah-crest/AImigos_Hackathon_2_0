@@ -3,18 +3,8 @@ import { RefreshCw } from 'lucide-react'
 import { api } from '../api/client'
 import type { DataSource } from '../types/api'
 import { CategoryMark } from '../components/AnswerBlocks'
+import { OnboardingPanel } from '../components/onboarding/OnboardingPanel'
 import { fmtInt, relativeTime } from '../lib/format'
-
-const exampleConfig = `- name: datadog-extras
-  platform: Datadog
-  category_default: Observability
-  type: git
-  repo: https://github.com/DataDog/integrations-extras
-  integration_glob: "*/manifest.json"
-  parser: json_manifest
-  field_paths:
-    name: display_on_public_website_name
-    version: version`
 
 export function SourcesPage() {
   const [sources, setSources] = useState<DataSource[] | null>(null)
@@ -70,7 +60,9 @@ export function SourcesPage() {
         </p>
       )}
 
-      <div className="page__grid">
+      <OnboardingPanel onIndexed={load} />
+
+      <div>
         <div className="table-wrap panel">
           <table className="table table--page">
             <thead>
@@ -146,18 +138,6 @@ export function SourcesPage() {
             </tbody>
           </table>
         </div>
-
-        <aside className="panel onboard">
-          <h2 className="onboard__title">Add a source</h2>
-          <p>
-            Append an entry to <code>sources.yaml</code> and re-index. Pick one of the existing parsers, no code changes needed.
-          </p>
-          <pre className="onboard__code">{exampleConfig}</pre>
-          <p className="muted">
-            Parsers: <code>json_manifest</code>, <code>yaml_manifest</code>, <code>yaml_integration</code>, <code>json_connector</code>,{' '}
-            <code>json_solution</code>, <code>conf_files</code>, <code>readme_llm</code>
-          </p>
-        </aside>
       </div>
     </div>
   )

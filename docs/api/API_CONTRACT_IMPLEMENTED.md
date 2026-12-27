@@ -17,6 +17,9 @@ The backend on branch `all-stages-ui` implements the frontend contract, [Fronten
 | POST | `/api/index-runs` | yes | Runs ingest in a background thread |
 | GET | `/api/runs?kind=index\|agent` | yes | Also takes `limit` (default 50, 1–200) |
 | GET | `/api/traces/{trace_id}` | yes | `ar_...` for questions, `ir_...` for index runs |
+| GET | `/api/onboarding` | yes | Whether adding is enabled, formats, categories, products |
+| POST | `/api/products/preview`, `/api/sources/preview` | yes | Save nothing |
+| POST | `/api/products`, `/api/sources` | yes | Save to `config/onboarded.yaml` and index in the background |
 | GET | `/health` | no | Store counts and sources; used by the built-in page |
 | GET | `/traces/{trace_id}`, `/runs` | no | Earlier raw shapes, kept for the built-in page and scripts |
 | GET | `/` | no | Built-in chat page (HTML) |
@@ -27,7 +30,7 @@ The backend on branch `all-stages-ui` implements the frontend contract, [Fronten
 |---|---|---|
 | `ATLAS_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to call the API |
 | `ATLAS_CORS_ORIGIN_REGEX` | none | Extra allowed origins as a regex, e.g. `https://atlas-ui-.*\.vercel\.app` for Vercel previews |
-| `ATLAS_DISABLE_INDEXING` | off | `1` makes `POST /api/index-runs` return 400 (for hosts that can't run ingest) |
+| `ATLAS_DISABLE_INDEXING` | off | `1` makes `POST /api/index-runs` and the four onboarding `POST` routes return 400 (for hosts that can't run ingest) |
 | `ATLAS_LLM_PROVIDER` | from `config/llm.yaml` | `anthropic` or `claude_code` |
 
 ## Where the implementation differs from the contract

@@ -28,6 +28,8 @@ def connect(db_path: Path) -> sqlite3.Connection:
     return connection
 
 
+MAX_STORED_FAILURES = 100
+
 # Columns added after a table was first released. CREATE TABLE IF NOT EXISTS does not change an
 # existing table, so they are added here.
 _ADDED_COLUMNS = {
@@ -39,7 +41,8 @@ _ADDED_COLUMNS = {
     },
     "agent_steps": {"offset_ms": "INTEGER"},
     "agent_runs": {"conversation_id": "TEXT"},
-    "runs": {"units_new": "INTEGER NOT NULL DEFAULT 0"},
+    "runs": {"units_new": "INTEGER NOT NULL DEFAULT 0", "failures": "TEXT"},
+    "integration_units": {"raw_names": "TEXT", "vendor_hint": "TEXT"},
 }
 
 
@@ -125,6 +128,16 @@ def stored_unit_hashes(connection: sqlite3.Connection, source_id: int) -> dict[s
     return {row["path"]: row["content_hash"] for row in rows}
 
 
+def stored_unit_products(connection: sqlite3.Connection, source_id: int) -> dict[str, str]:
+    rows = connection.execute(
+        "SELECT u.path, p.canonical_name FROM integration_units u JOIN integrations i ON i.unit_id = u.id "
+        "JOIN integration_products ip ON ip.integration_id = i.id JOIN products p ON p.id = ip.product_id "
+        "WHERE u.source_id = ?",
+        (source_id,),
+    )
+    return {row["path"]: row["canonical_name"] for row in rows}
+
+
 class EvidenceLinker:
     """Builds citation URLs pinned to the indexed commit, e.g. .../blob/<sha>/<path>#L12."""
 
@@ -202,6 +215,7 @@ def replace_integration(
     linker: EvidenceLinker,
 ) -> int:
     """Atomically replace everything known about one unit. Returns the integration id."""
+    raw_names = json.dumps(parsed.raw_product_names)
     with connection:
         unit_row = connection.execute(
             "SELECT id FROM integration_units WHERE source_id = ? AND path = ?", (source_id, unit_path)
@@ -210,13 +224,15 @@ def replace_integration(
             unit_id = unit_row["id"]
             connection.execute("DELETE FROM integrations WHERE unit_id = ?", (unit_id,))
             connection.execute(
-                "UPDATE integration_units SET content_hash = ?, last_indexed_at = ? WHERE id = ?",
-                (content_hash, _now(), unit_id),
+                "UPDATE integration_units SET content_hash = ?, last_indexed_at = ?, raw_names = ?, "
+                "vendor_hint = ? WHERE id = ?",
+                (content_hash, _now(), raw_names, parsed.vendor_hint, unit_id),
             )
         else:
             unit_id = connection.execute(
-                "INSERT INTO integration_units (source_id, path, content_hash, last_indexed_at) VALUES (?, ?, ?, ?)",
-                (source_id, unit_path, content_hash, _now()),
+                "INSERT INTO integration_units (source_id, path, content_hash, last_indexed_at, raw_names, "
+                "vendor_hint) VALUES (?, ?, ?, ?, ?, ?)",
+                (source_id, unit_path, content_hash, _now(), raw_names, parsed.vendor_hint),
             ).lastrowid
 
         platform_id = connection.execute(
@@ -242,13 +258,7 @@ def replace_integration(
         writer.integration_id = integration_id
         writer.evidence("integrations", integration_id, parsed.evidence)
 
-        product_id = _upsert_product(
-            connection, product.canonical_name, product.vendor, needs_review=product.method == "unresolved"
-        )
-        connection.execute(
-            "INSERT INTO integration_products (integration_id, product_id, raw_name, match_method) VALUES (?, ?, ?, ?)",
-            (integration_id, product_id, product.raw_name, product.method),
-        )
+        replace_product_link(connection, integration_id, product)
 
         endpoint_ids = [writer.endpoint(endpoint) for endpoint in parsed.endpoints]
         use_case_ids = []
@@ -394,6 +404,18 @@ def _bool(value: bool | None) -> int | None:
     return None if value is None else int(value)
 
 
+def replace_product_link(connection: sqlite3.Connection, integration_id: int, product: ProductMatch) -> None:
+    """Link the integration to exactly this product. The caller owns the transaction."""
+    product_id = _upsert_product(
+        connection, product.canonical_name, product.vendor, needs_review=product.method == "unresolved"
+    )
+    connection.execute("DELETE FROM integration_products WHERE integration_id = ?", (integration_id,))
+    connection.execute(
+        "INSERT INTO integration_products (integration_id, product_id, raw_name, match_method) VALUES (?, ?, ?, ?)",
+        (integration_id, product_id, product.raw_name, product.method),
+    )
+
+
 def prune_unlinked_review_products(connection: sqlite3.Connection) -> int:
     """Drop needs-review placeholders no integration links to any more (e.g. after an alias was added)."""
     with connection:
@@ -411,7 +433,13 @@ def start_run(connection: sqlite3.Connection, kind: str, sources: list[str]) -> 
         ).lastrowid
 
 
-def finish_run(connection: sqlite3.Connection, run_id: int, status: str, counters: dict[str, int]) -> None:
+def finish_run(
+    connection: sqlite3.Connection,
+    run_id: int,
+    status: str,
+    counters: dict[str, int],
+    failures: list[str] | None = None,
+) -> None:
     allowed = {
         "units_seen",
         "units_new",
@@ -426,7 +454,14 @@ def finish_run(connection: sqlite3.Connection, run_id: int, status: str, counter
     assignments = ", ".join(f"{key} = :{key}" for key in counters if key in allowed)
     with connection:
         connection.execute(
-            f"UPDATE runs SET finished_at = :finished_at, status = :status{', ' + assignments if assignments else ''} "
+            "UPDATE runs SET finished_at = :finished_at, status = :status, failures = :failures"
+            f"{', ' + assignments if assignments else ''} "
             "WHERE id = :run_id",
-            {**counters, "finished_at": _now(), "status": status, "run_id": run_id},
+            {
+                **counters,
+                "finished_at": _now(),
+                "status": status,
+                "failures": json.dumps(failures[:MAX_STORED_FAILURES]) if failures else None,
+                "run_id": run_id,
+            },
         )

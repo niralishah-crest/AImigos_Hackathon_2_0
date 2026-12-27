@@ -17,7 +17,14 @@ uv run pytest           # tests (offline; they use tests/fixtures)
 
 ## Adding data
 
-Edit [config/sources.yaml](config/sources.yaml) and re-run `atlas ingest`. Only new or changed units are processed.
+Open the **Sources** page (`uv run atlas serve`, plus the UI in `Frontend/`) and use **Add**:
+
+- **Target product:** type a name such as Zscaler Private Access. The app finds it on each platform; tick what to add.
+- **Source:** paste a public GitHub repository that uses one of the formats below. The app detects the format and shows a preview.
+
+Additions are saved to `config/onboarded.yaml`, which is merged over the files below. To undo one, revert that file. This does not remove integrations that are already indexed. Adding is off when `ATLAS_DISABLE_INDEXING=1`. The API has no login, so only enable it locally or on a trusted network.
+
+You can also edit [config/sources.yaml](config/sources.yaml) by hand and re-run `atlas ingest`. Only new or changed units are processed.
 
 | Platform | Source | Parser | Indexed |
 |---|---|---|---|
@@ -36,8 +43,9 @@ Outside Sentinel, only the products in the original Sentinel list are indexed; a
 | `config/sources.yaml` | Which repos and folders to read, and which parser to use |
 | `config/products.yaml` | Canonical products and their aliases (entity resolution) |
 | `config/use_cases.yaml` | Use-case taxonomy and keyword classification rules |
+| `config/onboarded.yaml` | Additions made on the Sources page (created on first use) |
 
-Changing the parser version, `products.yaml` or `use_cases.yaml` changes every unit's fingerprint, so the next run re-processes everything. The fingerprint does not cover parser code, so bump the parser's `version` whenever you change it or a shared extractor (`kql.py`, `release_notes.py`).
+Changing the parser version or `use_cases.yaml` changes every unit's fingerprint, so the next run re-processes everything. Product changes don't: every run updates product links from the stored names. (The first run after upgrading re-processes each source once.) The fingerprint does not cover parser code, so bump the parser's `version` whenever you change it or a shared extractor (`kql.py`, `release_notes.py`).
 
 When you add a solution, run `atlas stats`. If `products needing review` is above 0, add the product or an alias to `products.yaml`.
 

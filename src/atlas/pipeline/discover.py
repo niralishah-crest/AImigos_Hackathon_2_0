@@ -51,6 +51,8 @@ def discover_units(source: SourceConfig, repo_root: Path, pipeline_fingerprint: 
     includes = source.include or ["*"]
     units = []
     for directory in sorted(child for child in units_root.iterdir() if child.is_dir()):
+        if directory.name.startswith("."):  # .git, .github
+            continue
         if not any(fnmatch.fnmatch(directory.name, pattern) for pattern in includes):
             continue
         units.append(

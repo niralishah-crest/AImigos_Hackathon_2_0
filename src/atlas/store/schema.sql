@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS integration_units (
     path            TEXT NOT NULL,
     content_hash    TEXT NOT NULL,
     last_indexed_at TEXT NOT NULL,
+    raw_names       TEXT,  -- JSON list of the names the product was resolved from
+    vendor_hint     TEXT,
     UNIQUE (source_id, path)
 );
 
@@ -193,7 +195,8 @@ CREATE TABLE IF NOT EXISTS runs (
     gaps          INTEGER NOT NULL DEFAULT 0,
     tokens_in     INTEGER NOT NULL DEFAULT 0,
     tokens_out    INTEGER NOT NULL DEFAULT 0,
-    cost_usd      REAL NOT NULL DEFAULT 0
+    cost_usd      REAL NOT NULL DEFAULT 0,
+    failures      TEXT  -- JSON list of messages
 );
 
 CREATE TABLE IF NOT EXISTS llm_calls (

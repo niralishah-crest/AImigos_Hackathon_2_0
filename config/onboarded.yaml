@@ -1,0 +1,24 @@
+# Written by the Sources page and merged over sources.yaml and products.yaml.
+# Safe to review, edit or revert by hand; comments are lost at the next addition.
+
+products:
+- name: Zscaler Private Access
+  vendor: ZScaler
+  aliases:
+  - zpa
+extend_sources:
+  xsoar:
+  - ZscalerZPA
+  elastic:
+  - zscaler_zpa
+  datadog:
+  - zscaler_private_access
+links:
+  sentinel:
+    Zscaler Private Access (ZPA): Zscaler Private Access
+  xsoar:
+    ZscalerZPA: Zscaler Private Access
+  elastic:
+    zscaler_zpa: Zscaler Private Access
+  datadog:
+    zscaler_private_access: Zscaler Private Access
